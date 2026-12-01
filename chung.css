@@ -107,3 +107,5 @@ pre.mau { background: #F7F9FC; border: 1px solid var(--vien); border-radius: 10p
   .chon-ds label { min-width: 52px; }
 }
 @media print { .thanh-thi, .day-nop, .tab, .nut { display: none !important; } .the { box-shadow: none; } }
+
+.cau.nhac{outline:3px solid #f59e0b;outline-offset:2px;transition:outline-color .3s}

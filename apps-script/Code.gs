@@ -203,8 +203,11 @@ function deDayDu_(maKT, maDe) {
       var dung = 'ABCD'.indexOf(String(x[10]).trim().toUpperCase().charAt(0));
       k.a = perm.indexOf(dung);
     } else if (dang === 'DS') {
-      q.y = opts.filter(function (s) { return s !== ''; });
-      k.a = String(x[10]).toUpperCase().replace(/[^ĐDS]/g, '').split('').map(function (c) { return c !== 'S'; });
+      var y = opts.filter(function (s) { return s !== ''; });
+      var da = String(x[10]).toUpperCase().replace(/[^ĐDS]/g, '').split('').map(function (c) { return c !== 'S'; });
+      var py = (it.p && it.p.length === y.length) ? it.p : y.map(function (v, j) { return j; }); // thứ tự ý theo đề gốc
+      q.y = py.map(function (j) { return y[j]; });
+      k.a = py.map(function (j) { return da[j]; });
     } else if (dang === 'TLN') {
       k.a = String(x[10]);
     } else {
@@ -236,7 +239,7 @@ API.batDau = function (d) {
       if (cuaEm.length >= kt.soLan) throw new Error('Em đã làm đủ ' + kt.soLan + ' lần cho kỳ thi này.');
       var deKT = rows_('De').filter(function (x) { return String(x[0]) === kt.ma; });
       if (!deKT.length) throw new Error('Kỳ thi chưa có đề.');
-      var rieng = n.ma && deKT.filter(function (x) { return chuanMa_(x[3]) === chuanMa_(n.ma); })[0];
+      var rieng = n.ma && deKT.filter(function (x) { return dsGiao_(x[3]).indexOf(chuanMa_(n.ma)) >= 0; })[0];
       if (rieng) maDe = String(rieng[1]); // mỗi em một đề riêng
       else {
         var chung = deKT.filter(function (x) { return !String(x[3]).trim(); });
@@ -413,6 +416,46 @@ API.gv_taoKyThi = function (d) {
   });
   return { ok: true, ma: ma, soDe: soDe, soCau: soCau, tongDiem: tongDiem, moiEmMotDe: !!d.moiEmMotDe };
 };
+/* Cột "Giao cho (Mã HS)" có thể ghi nhiều mã, cách nhau bằng dấu phẩy */
+function dsGiao_(v) { return String(v || '').split(/[,;\s]+/).map(chuanMa_).filter(String); }
+
+/* Nhập các đề ghép sẵn (giữ nguyên câu, thứ tự câu và thứ tự phương án như bản Word).
+   {ten, bo, lop, phut, soLan, mo, hienDiem, moiEmMotDe,
+    cacDe:[{ma:'01', c:[[stt câu trong bộ (từ 0), dạng, 'hoán vị' (TN/ĐS, tuỳ chọn)], ...]}]} */
+API.gv_nhapDe = function (d) {
+  var bo = str_(d.bo, 60);
+  var nh = rows_('NganHang').filter(function (r) { return r[0] && String(r[1]) === bo; });
+  if (!nh.length) throw new Error('Bộ ngân hàng "' + bo + '" trống');
+  var cacDe = (d.cacDe || []).filter(function (e) { return e && e.c && e.c.length; });
+  if (!cacDe.length) throw new Error('Chưa có đề nào');
+  var ma = 'KT' + Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', 'yyMMdd') + uid_(3).toUpperCase();
+  var rows = cacDe.map(function (e) {
+    var ds = e.c.map(function (c) {
+      var r = nh[c[0]], dg = String(c[1]).toUpperCase();
+      if (!r || String(r[2]).toUpperCase() !== dg) throw new Error('Đề ' + e.ma + ': câu số ' + (c[0] + 1) + ' trong bộ không khớp dạng ' + dg + '. Cô nạp lại bộ ngân hàng rồi nhập đề.');
+      var it = { id: String(r[0]), diem: num_(r[11], DIEM_MAC_DINH[dg]) };
+      if (c[2]) it.p = String(c[2]).split('').map(Number);
+      return it;
+    });
+    return [ma, str_(e.ma, 20), JSON.stringify(ds), ''];
+  });
+  var giao = [];
+  if (d.moiEmMotDe) {
+    giao = dsHS_().filter(function (h) { return lopKhop_(d.lop, h.lop); });
+    if (!giao.length) throw new Error('Không có học sinh nào thuộc lớp "' + (d.lop || '') + '".');
+    giao.forEach(function (h, i) { var r = rows[i % rows.length]; r[3] = r[3] ? r[3] + ', ' + h.ma : h.ma; });
+  }
+  var mau = JSON.parse(rows[0][2]);
+  var tongDiem = round2_(mau.reduce(function (s, x) { return s + x.diem; }, 0));
+  var ctruc = { coDinh: true, soCau: mau.length, tongDiem: tongDiem, moiEmMotDe: !!d.moiEmMotDe };
+  withLock_(function () {
+    var sd = sh_('De');
+    sd.getRange(sd.getLastRow() + 1, 1, rows.length, 4).setValues(rows);
+    sh_('KyThi').appendRow([ma, str_(d.ten, 120) || 'Kỳ thi', bo, str_(d.lop, 200), num_(d.phut, 45), num_(d.soLan, 1), !!d.mo, !!d.hienDiem, rows.length, JSON.stringify(ctruc), new Date()]);
+  });
+  return { ok: true, ma: ma, soDe: rows.length, soCau: mau.length, tongDiem: tongDiem, soHS: giao.length };
+};
+
 function khopPhan_(q, p) {
   return q.dang === p.dang && (!p.muc || String(q.muc) === String(p.muc)) && (!p.chuDe || q.chuDe === p.chuDe);
 }
@@ -452,7 +495,7 @@ API.gv_xemDe = function (d) {
   var bank = {}; rows_('NganHang').forEach(function (x) { bank[String(x[0])] = x; });
   var deKT = rows_('De').filter(function (x) { return String(x[0]) === String(d.ma); });
   var hs = {}; dsHS_().forEach(function (h) { hs[chuanMa_(h.ma)] = h; });
-  var cacDe = deKT.map(function (x) { var h = hs[chuanMa_(x[3])]; return { ma: String(x[1]), giao: x[3] ? String(x[3]) + (h ? ' – ' + h.ten + ' (' + h.lop + ')' : '') : '' }; });
+  var cacDe = deKT.map(function (x) { return { ma: String(x[1]), giao: dsGiao_(x[3]).map(function (m) { var h = hs[m]; return m + (h ? ' – ' + h.ten + ' (' + h.lop + ')' : ''); }).join('; ') }; });
   return { ok: true, maDe: maDe, cacDe: cacDe, cau: de.cau.map(function (q, i) {
     var k = de.khoa[i], x = bank[k.id] || [];
     var o = { so: q.so, dang: q.dang, nd: q.nd, diem: q.diem, o: q.o, y: q.y, id: k.id };

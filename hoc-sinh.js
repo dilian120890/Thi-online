@@ -181,8 +181,16 @@
       el.addEventListener('change', () => ghiNhan(+el.dataset.i));
     });
     document.getElementById('nop').onclick = () => {
-      const thieu = T.tl.filter(x => !daTraLoi(x)).length;
-      hoi(`<h2>Nộp bài?</h2>${thieu ? `<div class="bao vang">Em còn <b>${thieu}</b> câu chưa làm xong.</div>` : '<p>Em đã làm tất cả các câu.</p>'}<p class="mo">Sau khi nộp, em không sửa được bài nữa.</p>`, 'Nộp bài', nopBai, 'Làm tiếp');
+      // Học sinh phải làm đủ mọi câu, mọi phần mới được nộp (hết giờ thì app tự nộp)
+      const thieu = T.cau.map((q, i) => i).filter(i => !daTraLoi(T.tl[i]));
+      if (thieu.length) {
+        const ten = i => { const q = T.cau[i]; return DANG[q.dang] + ' – câu ' + T.cau.slice(0, i + 1).filter(x => x.dang === q.dang).length; };
+        $hop.innerHTML = `<h2>Em chưa làm xong bài</h2><div class="bao vang">Em phải làm đủ tất cả các câu ở mọi phần rồi mới nộp được bài. Còn <b>${thieu.length}</b> câu chưa làm:</div><ul>${thieu.slice(0, 12).map(i => `<li>${esc(ten(i))}</li>`).join('')}${thieu.length > 12 ? '<li>…</li>' : ''}</ul><div class="hang" style="justify-content:flex-end;margin-top:16px"><button class="nut chinh" value="ok">Làm tiếp</button></div>`;
+        $hop.querySelector('button').onclick = () => { $hop.close(); const el = document.getElementById('c' + thieu[0]); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.add('nhac'); setTimeout(() => el.classList.remove('nhac'), 2500); } };
+        $hop.showModal();
+        return;
+      }
+      hoi(`<h2>Nộp bài?</h2><p>Em đã làm tất cả các câu.</p><p class="mo">Sau khi nộp, em không sửa được bài nữa.</p>`, 'Nộp bài', nopBai, 'Làm tiếp');
     };
     capNhatTienDo();
     batDongHo();
