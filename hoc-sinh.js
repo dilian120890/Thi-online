@@ -42,10 +42,40 @@
     document.getElementById('thoat').onclick = () => { S = { coDS: S.coDS }; luuPhien(); try { google.accounts.id.disableAutoSelect(); } catch (e) {} manDangNhap(); };
   }
 
+  /* Tranh lớp học GRITSCHOOL ở trang đăng nhập */
+  function tranhLop() {
+    let ban = '';
+    for (let d = 0; d < 4; d++) for (let h = 0; h < 4; h++) {
+      const x = 92 + d * 104, y = 150 + h * 30;
+      ban += `<rect x="${x}" y="${y}" width="56" height="14" rx="3" fill="#C99A6B"/><circle cx="${x + 16}" cy="${y + 21}" r="5" fill="#5B8DEF"/><circle cx="${x + 40}" cy="${y + 21}" r="5" fill="#5B8DEF"/>`;
+    }
+    const truong = typeof TEN_TRUONG !== 'undefined' ? TEN_TRUONG : '';
+    return `<header class="dau-trang lop-dn">
+      <svg viewBox="0 0 560 290" role="img" aria-label="Tranh lớp học: bảng, màn hình tương tác, bàn giáo viên và 16 bàn học sinh">
+        <rect x="4" y="4" width="552" height="282" rx="14" fill="#FBF6EE" stroke="#8A97A8" stroke-width="6"/>
+        <rect x="20" y="16" width="70" height="26" rx="4" fill="#E8EDF3" stroke="#9AA6B5"/><text x="55" y="33" font-size="11" text-anchor="middle" fill="#5B6B80">Kệ</text>
+        <rect x="104" y="14" width="124" height="70" rx="5" fill="#2F6B4F" stroke="#7A5A3A" stroke-width="5"/>
+        <text x="166" y="46" font-size="17" font-weight="800" text-anchor="middle" fill="#fff">Thi online</text>
+        <text x="166" y="66" font-size="10" text-anchor="middle" fill="#CFE8DA">Bảng</text>
+        <rect x="244" y="14" width="150" height="70" rx="5" fill="#1B2A3D"/>
+        <text x="319" y="48" font-size="15" font-weight="800" text-anchor="middle" fill="#fff">GRITSCHOOL</text>
+        <text x="319" y="66" font-size="10" text-anchor="middle" fill="#9DB4D3">Màn hình tương tác</text>
+        <rect x="410" y="14" width="124" height="70" rx="5" fill="#2F6B4F" stroke="#7A5A3A" stroke-width="5"/>
+        <text x="472" y="54" font-size="10" text-anchor="middle" fill="#CFE8DA">Bảng</text>
+        <rect x="408" y="98" width="96" height="30" rx="5" fill="#A9773F"/><text x="456" y="117" font-size="11" font-weight="700" text-anchor="middle" fill="#fff">Bàn giáo viên</text>
+        <circle cx="456" cy="138" r="6" fill="#E36A5C"/>
+        ${ban}
+        <rect x="0" y="150" width="12" height="42" fill="#F4F7FB"/><text x="16" y="175" font-size="9" fill="#5B6B80">Cửa</text>
+        <rect x="548" y="150" width="12" height="90" fill="#CFE3F7"/><rect x="540" y="96" width="12" height="40" fill="#CFE3F7"/>
+      </svg>
+      <h1>Thi online</h1>${truong ? `<p class="mo">${esc(truong)}</p>` : ''}
+    </header>`;
+  }
+
   /* ===== 1. Đăng nhập ===== */
   function manDangNhap(thongBao) {
-    $app.innerHTML = `<div class="khung" style="max-width:520px">${dauTrang('Thi online', typeof TEN_TRUONG !== 'undefined' ? TEN_TRUONG : '')}
-      <section class="the"><h2>Đăng nhập</h2>
+    $app.innerHTML = `<div class="khung" style="max-width:560px">${tranhLop()}
+      <section class="the the-dn"><h2>Đăng nhập</h2>
       ${thongBao ? `<div class="bao vang">${esc(thongBao)}</div>` : ''}
       ${GOOGLE_CLIENT_ID ? `<p class="mo">Em đăng nhập bằng tài khoản Google (email) của mình để làm bài. Bài làm và kết quả được lưu theo tài khoản này.</p><div id="nut-google" class="hang giua" style="min-height:48px"></div>`
         : S.coDS ? `<div class="bao vang">Chế độ thử: cô chưa bật đăng nhập Google, em nhập mã học sinh để vào thi.</div><form id="f-ma"><label class="truong">Mã học sinh<input type="text" name="ma" required maxlength="30" autocomplete="off" placeholder="Ví dụ: G2015072"></label><button class="nut chinh" style="width:100%">Tiếp tục</button></form>`

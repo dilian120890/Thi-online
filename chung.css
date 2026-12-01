@@ -138,3 +138,9 @@ pre.mau { background: #F7F9FC; border: 1px solid var(--vien); border-radius: 10p
 .ban.tt-muon .ban-mat { background: var(--sai-nhat); border-color: var(--sai); } .ban.tt-muon .ban-tt { color: var(--sai); }
 .tuong-duoi { margin-top: 14px; border: 2px solid #9AA6B5; border-radius: 6px; text-align: center; padding: 6px; font-size: .85rem; font-weight: 600; color: var(--phu); background: #F1F4F8; }
 @media (max-width: 640px) { .tuong-tren { grid-template-columns: 1fr 1fr 1fr; } .tuong-tren .ke-tren { display: none; } .luoi-ban { gap: 10px; } .ban-mat { min-height: 70px; font-size: .78rem; } .giua-phong { grid-template-columns: 20px 1fr 20px; } }
+
+/* Tranh lớp ở trang đăng nhập */
+.lop-dn { padding-top: 16px; }
+.lop-dn svg { width: 100%; height: auto; display: block; margin: 0 auto 14px; filter: drop-shadow(0 4px 14px rgba(20,40,70,.10)); }
+.lop-dn svg text { font-family: 'Be Vietnam Pro', system-ui, sans-serif; }
+.the-dn { border-top: 4px solid #2F6B4F; }
