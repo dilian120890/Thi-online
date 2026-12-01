@@ -490,7 +490,9 @@ API.gv_suaKyThi = function (d) {
 
 /* Xem một đề kèm đáp án */
 API.gv_xemDe = function (d) {
-  var maDe = String(d.maDe || '101');
+  var maDe = String(d.maDe || '');
+  var dsMa = rows_('De').filter(function (x) { return String(x[0]) === String(d.ma); }).map(function (x) { return String(x[1]); });
+  if (dsMa.indexOf(maDe) < 0) maDe = dsMa[0] || maDe; // mặc định: đề đầu tiên của kỳ thi
   var de = deDayDu_(d.ma, maDe);
   var bank = {}; rows_('NganHang').forEach(function (x) { bank[String(x[0])] = x; });
   var deKT = rows_('De').filter(function (x) { return String(x[0]) === String(d.ma); });
@@ -513,6 +515,19 @@ API.gv_ketQua = function (d) {
       phut: r[8], TN: r[9], DS: r[10], TLN: r[11], TL: r[12], tong: r[13], trangThai: r[14], roiTrang: r[15] };
   });
   return { ok: true, ds: ds, sheetUrl: ss_().getUrl() };
+};
+
+/* Sơ đồ chỗ ngồi của một lớp: 16 bàn (4 dãy × 4 hàng), lưu trong Thuộc tính dự án */
+function khoaSoDo_(lop) { return 'soDo_' + chuanLop_(lop); }
+API.gv_soDo = function (d) {
+  var v = PropertiesService.getScriptProperties().getProperty(khoaSoDo_(d.lop));
+  return { ok: true, soDo: v ? JSON.parse(v) : null };
+};
+API.gv_luuSoDo = function (d) {
+  if (!chuanLop_(d.lop)) throw new Error('Chưa chọn lớp');
+  var cho = (d.cho || []).slice(0, 60).map(function (m) { return chuanMa_(m); });
+  PropertiesService.getScriptProperties().setProperty(khoaSoDo_(d.lop), JSON.stringify({ day: Math.max(1, Math.min(8, num_(d.day, 4))), cho: cho }));
+  return { ok: true };
 };
 
 /* Cho một em làm lại: xoá bài đang dở hoặc đã nộp */

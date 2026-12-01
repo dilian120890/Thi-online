@@ -35,11 +35,11 @@
   function khung() {
     $app.innerHTML = `<div class="khung rong"><div class="hang cach" style="margin:8px 0 16px"><h1 style="margin:0">Trang giáo viên</h1>
       <div class="hang"><a class="nut nho" href="index.html" target="_blank">Trang học sinh ↗</a>${sheetUrl ? `<a class="nut nho" href="${esc(sheetUrl)}" target="_blank" rel="noopener">Mở Google Sheet ↗</a>` : ''}<button class="nut nho" id="thoat">Đăng xuất</button></div></div>
-      <div class="tab" role="tablist">${[['hs', '1. Học sinh'], ['nh', '2. Ngân hàng đề'], ['tao', '3. Tách đề, tạo kỳ thi'], ['kt', '4. Kỳ thi'], ['kq', '5. Kết quả']].map(([k, t]) => `<button role="tab" data-t="${k}" aria-selected="${tab === k}">${t}</button>`).join('')}</div>
+      <div class="tab" role="tablist">${[['hs', '1. Học sinh'], ['nh', '2. Ngân hàng đề'], ['tao', '3. Tách đề, tạo kỳ thi'], ['kt', '4. Kỳ thi'], ['kq', '5. Kết quả'], ['sd', '6. Sơ đồ lớp']].map(([k, t]) => `<button role="tab" data-t="${k}" aria-selected="${tab === k}">${t}</button>`).join('')}</div>
       <div id="noi"></div></div>`;
     document.getElementById('thoat').onclick = () => { MK = ''; sessionStorage.removeItem('gv_mk'); manDangNhap(); };
     $app.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { tab = b.dataset.t; khung(); });
-    ({ hs: tabHocSinh, nh: tabNganHang, tao: tabTao, kt: tabKyThi, kq: tabKetQua })[tab]();
+    ({ hs: tabHocSinh, nh: tabNganHang, tao: tabTao, kt: tabKyThi, kq: tabKetQua, sd: tabSoDo })[tab]();
   }
   const $noi = () => document.getElementById('noi');
   async function taiNH() { NH = (await api('gv_dsNganHang')).ds; return NH; }
@@ -254,7 +254,7 @@ Hướng dẫn chấm: …</pre>
         if (b.dataset.act === 'mo') { b.disabled = true; await api('gv_suaKyThi', { ma, mo: !k.mo }); tabKyThi(); }
         if (b.dataset.act === 'diem') { b.disabled = true; await api('gv_suaKyThi', { ma, hienDiem: !k.hienDiem }); tabKyThi(); }
         if (b.dataset.act === 'sua') suaKT(k);
-        if (b.dataset.act === 'de') xemDe(ma, '101');
+        if (b.dataset.act === 'de') xemDe(ma, '');
         if (b.dataset.act === 'kq') { tab = 'kq'; khung(); setTimeout(() => { const s = document.getElementById('chon-kt'); if (s) { s.value = ma; s.onchange(); } }, 200); }
       } catch (e) { alertLoi(e); }
     });
@@ -324,6 +324,81 @@ Hướng dẫn chấm: …</pre>
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'ket-qua-thi.csv'; a.click();
     };
     tai();
+  }
+
+  /* ===== 6. Sơ đồ lớp: xếp chỗ ngồi và theo dõi trong giờ thi ===== */
+  let hen = null;
+  async function tabSoDo() {
+    clearInterval(hen);
+    $noi().innerHTML = '<p class="mo">Đang tải…</p>';
+    try { await taiKT(); HS = (await api('gv_dsHocSinh')).ds; } catch (e) { return bao($noi(), e.message); }
+    const cacLop = [...new Set(HS.map(h => h.lop))].sort((a, b) => a.localeCompare(b, 'vi', { numeric: true }));
+    let lop = sessionStorage.getItem('sd_lop') || cacLop[0] || '', kt = '', soDo = null, sua = false, chon = -1, KQ = [];
+    const SO_DAY = 4, SO_HANG = 4, SO_BAN = SO_DAY * SO_HANG;
+    const hsLop = () => HS.filter(h => h.lop === lop);
+    const ktLop = () => KT.filter(k => !k.lop || String(k.lop).toUpperCase().replace(/\s/g, '').split(/[,;]/).some(x => x && (lop.toUpperCase().replace(/\s/g, '') === x || lop.toUpperCase().replace(/\D/g, '').startsWith(x) && /^\d+$/.test(x))));
+    const macDinh = () => { const c = hsLop().map(h => h.ma.toUpperCase()); while (c.length < SO_BAN) c.push(''); return c.slice(0, Math.max(SO_BAN, c.length)); };
+    async function taiSoDo() { const j = await api('gv_soDo', { lop }); soDo = j.soDo && j.soDo.cho ? j.soDo.cho : macDinh(); while (soDo.length < SO_BAN) soDo.push(''); }
+    async function taiKQ() { KQ = kt ? (await api('gv_ketQua', { ma: kt })).ds : []; }
+    const tt = ma => {
+      if (!kt) return null;
+      const bai = KQ.filter(r => String(r.maHS).toUpperCase() === ma);
+      if (!bai.length) return { lop: 'chua', chu: 'Chưa vào' };
+      const r = bai[bai.length - 1];
+      if (r.trangThai === 'Đang làm') { const k = KT.find(x => x.ma === kt); const con = Math.max(0, Math.round((r.batDau + (k ? k.phut : 45) * 60000 - Date.now()) / 60000)); return { lop: 'dang', chu: 'Đang làm · còn ' + con + "'", roi: r.roiTrang }; }
+      return { lop: r.trangThai === 'Nộp muộn' ? 'muon' : 'xong', chu: (r.trangThai === 'Nộp muộn' ? 'Nộp muộn · ' : 'Đã nộp · ') + fd(r.tong) + ' đ', roi: r.roiTrang, de: r.maDe };
+    };
+    function ban(i) {
+      const ma = soDo[i] || '', h = HS.find(x => x.ma.toUpperCase() === ma), t = ma ? tt(ma) : null;
+      const day = i % SO_DAY + 1, hang = Math.floor(i / SO_DAY) + 1;
+      return `<button class="ban ${ma ? '' : 'trong'} ${t ? 'tt-' + t.lop : ''} ${chon === i ? 'dang-chon' : ''}" data-b="${i}" title="Dãy ${day}, bàn ${hang}">
+        <span class="ban-mat"><span class="ban-so">${day}.${hang}</span>${h ? `<b>${esc(h.ten.split(' ').slice(-2).join(' '))}</b><span class="mo">${esc(h.ma)}</span>` : `<span class="mo">${ma ? esc(ma) : 'Trống'}</span>`}
+        ${t ? `<span class="ban-tt">${esc(t.chu)}</span>` : ''}${t && +t.roi ? `<span class="ban-roi" title="Số lần rời trang thi">⚠ ${t.roi}</span>` : ''}</span><span class="ghe" aria-hidden="true"></span></button>`;
+    }
+    function ve() {
+      const chuaXep = hsLop().filter(h => !soDo.includes(h.ma.toUpperCase()));
+      const dem = { chua: 0, dang: 0, xong: 0, muon: 0 }; if (kt) soDo.forEach(m => { if (m) { const t = tt(m); if (t) dem[t.lop]++; } });
+      $noi().innerHTML = `<section class="the"><div class="hang cach"><div class="hang">
+        <label class="truong" style="margin:0">Lớp<select id="sd-lop">${cacLop.map(l => `<option ${l === lop ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
+        <label class="truong" style="margin:0;min-width:260px">Theo dõi kỳ thi<select id="sd-kt"><option value="">Không (chỉ xếp chỗ)</option>${ktLop().slice().reverse().map(k => `<option value="${esc(k.ma)}" ${k.ma === kt ? 'selected' : ''}>${esc(k.ten)}${k.mo ? ' · đang mở' : ''}</option>`).join('')}</select></label></div>
+        <div class="hang">${sua ? '<button class="nut" id="sd-tron">Xếp theo danh sách</button><button class="nut" id="sd-huy">Huỷ</button><button class="nut chinh" id="sd-luu">Lưu chỗ ngồi</button>' : `<button class="nut" id="sd-sua">Xếp lại chỗ ngồi</button>${kt ? '<button class="nut" id="sd-tai">Cập nhật</button>' : ''}`}</div></div>
+        ${sua ? `<div class="bao">Bấm một bàn rồi bấm bàn khác để đổi chỗ hai em. Bấm một bàn trống rồi bấm tên em ở danh sách "Chưa xếp chỗ" để xếp em vào bàn đó.</div>` : kt ? `<div class="chi-so sd-dem"><div><b>${dem.chua}</b><span class="mo">chưa vào</span></div><div><b>${dem.dang}</b><span class="mo">đang làm</span></div><div><b>${dem.xong}</b><span class="mo">đã nộp</span></div><div><b>${dem.muon}</b><span class="mo">nộp muộn</span></div></div><p class="mo">Tự cập nhật mỗi 20 giây. ⚠ là số lần em rời khỏi trang thi.</p>` : ''}
+        <div class="phong" role="group" aria-label="Sơ đồ lớp ${esc(lop)}">
+          <div class="tuong-tren"><div class="ke-tren">Góc sách</div><div class="bang-lop">Bảng lớp<br><small>bảng phụ</small></div><div class="man-hinh">Màn hình tương tác</div><div class="bang-lop">Bảng lớp<br><small>kế hoạch, thời gian</small></div><div class="ke-tren">Tủ</div></div>
+          <div class="giua-phong"><div class="cua trai"><span>Cửa ra vào</span><span>Cửa sổ</span></div>
+            <div class="khu-ban"><div class="ban-gv-hang"><div></div><div></div><div></div><div class="ban-gv">Bàn giáo viên</div></div>
+              <div class="luoi-ban" style="grid-template-columns:repeat(${SO_DAY},1fr)">${soDo.slice(0, SO_BAN).map((_, i) => ban(i)).join('')}</div>
+              <div class="mo" style="display:flex;justify-content:space-around;margin-top:6px">${Array.from({ length: SO_DAY }, (_, d) => `<span>Dãy ${d + 1}</span>`).join('')}</div></div>
+            <div class="cua phai"><span>Cửa sổ</span></div></div>
+          <div class="tuong-duoi">Tủ / Kệ đồ dùng, sách vở</div></div>
+        ${sua || chuaXep.length ? `<h3 style="margin-top:16px">Chưa xếp chỗ (${chuaXep.length})</h3><div class="hang">${chuaXep.map(h => `<button class="nut nho" data-hs="${esc(h.ma.toUpperCase())}">${esc(h.ten)}</button>`).join('') || '<span class="mo">Đã xếp đủ.</span>'}</div>` : ''}
+        ${soDo.length > SO_BAN && soDo.slice(SO_BAN).some(Boolean) ? `<p class="bao vang">Lớp có hơn ${SO_BAN} em; các em sau bàn ${SO_BAN} chưa có chỗ trên sơ đồ.</p>` : ''}</section>`;
+      document.getElementById('sd-lop').onchange = async e => { lop = e.target.value; sessionStorage.setItem('sd_lop', lop); kt = ''; sua = false; chon = -1; await taiSoDo(); ve(); };
+      document.getElementById('sd-kt').onchange = async e => { kt = e.target.value; await taiKQ(); ve(); hen_(); };
+      const q = id => document.getElementById(id);
+      if (q('sd-sua')) q('sd-sua').onclick = () => { sua = true; chon = -1; ve(); };
+      if (q('sd-tai')) q('sd-tai').onclick = async () => { await taiKQ(); ve(); };
+      if (q('sd-huy')) q('sd-huy').onclick = async () => { sua = false; chon = -1; await taiSoDo(); ve(); };
+      if (q('sd-tron')) q('sd-tron').onclick = () => { soDo = macDinh(); chon = -1; ve(); };
+      if (q('sd-luu')) q('sd-luu').onclick = async () => { try { await api('gv_luuSoDo', { lop, day: SO_DAY, cho: soDo }); sua = false; chon = -1; ve(); } catch (e) { alertLoi(e); } };
+      $noi().querySelectorAll('[data-b]').forEach(b => b.onclick = () => {
+        const i = +b.dataset.b;
+        if (!sua) { const ma = soDo[i], h = HS.find(x => x.ma.toUpperCase() === ma); if (!h) return; const t = tt(ma);
+          $hop.innerHTML = `<h2>${esc(h.ten)}</h2><p>Mã HS ${esc(h.ma)} · Lớp ${esc(h.lop)}${h.email ? ' · ' + esc(h.email) : ''}</p>${t ? `<p><b>${esc(t.chu)}</b>${t.de ? ' · Đề ' + esc(t.de) : ''}${+t.roi ? ' · rời trang ' + t.roi + ' lần' : ''}</p>` : ''}<div class="hang" style="justify-content:flex-end"><button class="nut" onclick="this.closest('dialog').close()">Đóng</button></div>`; $hop.showModal(); return; }
+        if (chon < 0) { chon = i; } else if (chon === i) { chon = -1; } else { [soDo[chon], soDo[i]] = [soDo[i], soDo[chon]]; chon = -1; }
+        ve();
+      });
+      $noi().querySelectorAll('[data-hs]').forEach(b => b.onclick = () => {
+        if (!sua) { sua = true; }
+        let i = chon >= 0 ? chon : soDo.findIndex((m, j) => j < SO_BAN && !m); if (i < 0) return alertLoi(new Error('Không còn bàn trống. Cô chọn một bàn để thay.'));
+        const cu = soDo[i]; soDo[i] = b.dataset.hs; if (cu) { const k = soDo.indexOf(''); if (k >= 0 && k !== i) soDo[k] = cu; }
+        chon = -1; ve();
+      });
+    }
+    function hen_() { clearInterval(hen); if (kt) hen = setInterval(async () => { if (tab !== 'sd' || !document.getElementById('sd-kt')) return clearInterval(hen); if (sua || $hop.open) return; try { await taiKQ(); ve(); } catch (e) {} }, 20000); }
+    const moTruoc = ktLop().filter(k => k.mo).pop(); if (moTruoc) kt = moTruoc.ma;
+    try { await taiSoDo(); await taiKQ(); } catch (e) { return bao($noi(), e.message); }
+    ve(); hen_();
   }
 
   if (!MK) manDangNhap(); else api('gv_dangNhap').then(j => { sheetUrl = j.sheetUrl; khung(); }).catch(e => manDangNhap(e.message));
