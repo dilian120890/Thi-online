@@ -13,7 +13,7 @@ html:has(body.tieu-hoc) { background: #F3F8F1; }
 .th-so small { font-size: .9rem; color: var(--phu); font-weight: 600; }
 .th-nd { font-size: 1.25rem; font-weight: 600; line-height: 1.5; }
 .th-hinh { text-align: center; margin: 4px 0 16px; }
-.anh-cau.to { max-width: 100%; max-height: 340px; border-radius: 14px; border: 1px solid var(--vien); background: #fff; object-fit: contain; }
+.th-anh.to { max-width: 100%; max-height: 340px; border-radius: 14px; border: 1px solid var(--vien); background: #fff; object-fit: contain; }
 .hinh-bt.to { font-size: 110px; line-height: 1.1; display: inline-block; padding: 8px 24px; background: #FFF8E6; border-radius: 20px; }
 .th-chon { gap: 12px; }
 .th-chon label { align-items: center; padding: 14px 16px; border-width: 2px; border-radius: 14px; font-size: 1.12rem; min-height: 64px; }
@@ -22,19 +22,19 @@ html:has(body.tieu-hoc) { background: #F3F8F1; }
 .th-chon label:has(input:checked) .chu-cai { background: var(--chinh); color: #fff; }
 .th-chon label:has(input:focus-visible) { outline: 3px solid #9CC0FA; }
 .th-pa { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.anh-cau.nho { width: 120px; height: 120px; object-fit: contain; border-radius: 10px; background: #fff; border: 1px solid var(--vien); }
+.th-anh.nho { width: 120px; height: 120px; object-fit: contain; border-radius: 10px; background: #fff; border: 1px solid var(--vien); }
 .hinh-bt.nho { font-size: 52px; line-height: 1; }
 .th-chon.hai { grid-template-columns: 1fr 1fr; }
 .th-chon.chon-hinh { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
 .th-chon.chon-hinh label { flex-direction: column; justify-content: center; text-align: center; gap: 8px; }
-.th-chon.chon-hinh .anh-cau.nho { width: 100%; height: 170px; }
+.th-chon.chon-hinh .th-anh.nho { width: 100%; height: 170px; }
 .th-o { font-size: 1.15rem; min-height: 54px; }
 .th-dieu-huong { display: flex; justify-content: space-between; gap: 12px; margin-top: 4px; }
 .th-dieu-huong .nut { flex: 1; max-width: 260px; }
 .th-khen { font-size: 1.2rem; font-weight: 700; color: var(--chinh-dam); }
 @media (max-width: 600px) {
   .th-nd { font-size: 1.12rem; }
-  .anh-cau.to { max-height: 240px; }
+  .th-anh.to { max-height: 240px; }
   .th-chon.chon-hinh { grid-template-columns: 1fr 1fr; }
-  .th-chon.chon-hinh .anh-cau.nho { height: 120px; }
+  .th-chon.chon-hinh .th-anh.nho { height: 120px; }
 }

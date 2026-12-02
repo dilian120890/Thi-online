@@ -13,7 +13,7 @@
   const TEN_APP = 'Thi online GritSchools · Tiểu học';
   /* Đổi mã hình trong nội dung câu hỏi thành ảnh */
   function hien(s, lop) {
-    let html = esc(s).replace(/\[\[anh:([\w\/-]+)\]\]/g, (_, p) => `<img class="anh-cau ${lop || ''}" src="anh/${p}.jpg" alt="Hình minh họa" loading="lazy">`)
+    let html = esc(s).replace(/\[\[anh:([\w\/-]+)\]\]/g, (_, p) => `<img class="th-anh ${lop || ''}" src="anh/${p}.jpg" alt="Hình minh họa" loading="lazy">`)
       .replace(/\[\[hinh:([^\]]+)\]\]/g, (_, e) => `<span class="hinh-bt ${lop || ''}" role="img" aria-label="Hình minh họa">${e}</span>`);
     return html;
   }
