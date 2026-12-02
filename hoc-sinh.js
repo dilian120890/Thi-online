@@ -30,6 +30,7 @@
     ($app.querySelector(sau || '.the') || $app.firstElementChild).append(b);
   }
   function dauTrang(tieuDe, phu) {
+    phu = phu === undefined && tieuDe !== 'Thi online GritSchools' ? 'Thi online GritSchools' : phu;
     return `<header class="dau-trang"><div class="logo" aria-hidden="true">✎</div><h1>${esc(tieuDe)}</h1>${phu ? `<p class="mo">${esc(phu)}</p>` : ''}</header>`;
   }
   function theNguoi() {
@@ -42,7 +43,7 @@
     document.getElementById('thoat').onclick = () => { S = { coDS: S.coDS }; luuPhien(); try { google.accounts.id.disableAutoSelect(); } catch (e) {} manDangNhap(); };
   }
 
-  /* Tranh lớp học GRITSCHOOL ở trang đăng nhập */
+  /* Tranh lớp học GritSchools ở trang đăng nhập */
   function tranhLop() {
     let ban = '';
     for (let d = 0; d < 4; d++) for (let h = 0; h < 4; h++) {
@@ -58,7 +59,7 @@
         <text x="166" y="46" font-size="17" font-weight="800" text-anchor="middle" fill="#fff">Thi online</text>
         <text x="166" y="66" font-size="10" text-anchor="middle" fill="#CFE8DA">Bảng</text>
         <rect x="244" y="14" width="150" height="70" rx="5" fill="#1B2A3D"/>
-        <text x="319" y="48" font-size="15" font-weight="800" text-anchor="middle" fill="#fff">GRITSCHOOL</text>
+        <text x="319" y="48" font-size="15" font-weight="800" text-anchor="middle" fill="#fff">GritSchools</text>
         <text x="319" y="66" font-size="10" text-anchor="middle" fill="#9DB4D3">Màn hình tương tác</text>
         <rect x="410" y="14" width="124" height="70" rx="5" fill="#2F6B4F" stroke="#7A5A3A" stroke-width="5"/>
         <text x="472" y="54" font-size="10" text-anchor="middle" fill="#CFE8DA">Bảng</text>
@@ -68,7 +69,7 @@
         <rect x="0" y="150" width="12" height="42" fill="#F4F7FB"/><text x="16" y="175" font-size="9" fill="#5B6B80">Cửa</text>
         <rect x="548" y="150" width="12" height="90" fill="#CFE3F7"/><rect x="540" y="96" width="12" height="40" fill="#CFE3F7"/>
       </svg>
-      <h1>Thi online</h1>${truong ? `<p class="mo">${esc(truong)}</p>` : ''}
+      <h1>Thi online GritSchools</h1>${truong ? `<p class="mo">${esc(truong)}</p>` : ''}
     </header>`;
   }
 
@@ -313,7 +314,7 @@
   }
 
   /* ===== Khởi động ===== */
-  if (!SHEET_URL) { $app.innerHTML = `<div class="khung" style="max-width:520px">${dauTrang('Thi online')}<div class="the bao loi">Cô chưa dán địa chỉ máy chủ (SHEET_URL) vào tệp cau-hinh.js.</div></div>`; return; }
+  if (!SHEET_URL) { $app.innerHTML = `<div class="khung" style="max-width:520px">${dauTrang('Thi online GritSchools')}<div class="the bao loi">Cô chưa dán địa chỉ máy chủ (SHEET_URL) vào tệp cau-hinh.js.</div></div>`; return; }
   if (!S.tok) api('cauHinh').then(j => { S.coDS = j.coDanhSach; luuPhien(); manDangNhap(); }).catch(e => { manDangNhap(); loi(e); });
   else if (S.user && S.user.canMa) manNhapMa();
   else if (!S.ten || !S.lop) manThongTin();

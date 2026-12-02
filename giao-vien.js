@@ -22,7 +22,7 @@
 
   /* ===== Đăng nhập ===== */
   function manDangNhap(msg) {
-    $app.innerHTML = `<div class="khung" style="max-width:440px"><header class="dau-trang"><div class="logo" aria-hidden="true">✎</div><h1>Trang giáo viên</h1><p class="mo">Thi online</p></header>
+    $app.innerHTML = `<div class="khung" style="max-width:440px"><header class="dau-trang"><div class="logo" aria-hidden="true">✎</div><h1>Trang giáo viên</h1><p class="mo">Thi online GritSchools</p></header>
       <form class="the" id="f"><label class="truong">Mật khẩu giáo viên<input type="password" name="mk" required autocomplete="current-password"></label>
       <button class="nut chinh" style="width:100%">Vào</button><div id="tb">${msg ? `<div class="bao loi">${esc(msg)}</div>` : ''}</div>
       <p class="mo" style="margin-top:12px">Mật khẩu là dòng MAT_KHAU_GV trong tệp Code.gs của cô.</p></form></div>`;
