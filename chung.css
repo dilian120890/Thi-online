@@ -148,3 +148,5 @@ pre.mau { background: #F7F9FC; border: 1px solid var(--vien); border-radius: 10p
 @media (max-width: 480px) { .logo-truong { width: 116px; } }
 .anh-cau { display: inline-block; vertical-align: middle; max-width: 88px; max-height: 66px; border-radius: 6px; margin: 2px 4px; object-fit: contain; background: #fff; border: 1px solid #E2E8F0; }
 .hinh-cau { font-size: 1.4em; vertical-align: middle; margin: 0 3px; }
+.cau .nd .anh-cau { display: block; max-width: min(100%, 420px); max-height: 280px; margin: 8px 0; }
+.lua-chon .anh-cau, table.ds .anh-cau { max-width: 160px; max-height: 120px; }

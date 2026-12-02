@@ -150,9 +150,12 @@
     };
   }
 
+  /* Mã hình của bộ tiểu học: [[anh:cn3/01_2]] → ảnh tieu-hoc/anh/cn3/01_2.jpg; [[hinh:💧]] → hình biểu tượng */
+  const hinh = s => esc(s).replace(/\[\[anh:([\w\-/]+?)\]\]/g, (m, d) => d.includes('..') ? m : `<img class="anh-cau" src="tieu-hoc/anh/${d}.jpg" alt="Hình minh họa" loading="lazy">`).replace(/\[\[hinh:([^\]]{1,16})\]\]/g, '<span class="hinh-cau" role="img" aria-label="Hình minh họa">$1</span>');
+
   /* ===== 3. Chọn bài thi ===== */
   /* Học sinh lớp 1–5 dùng trang thi tiểu học (tieu-hoc/): chuyển sang, mang theo phiên đăng nhập */
-  const laTieuHoc = l => /^[1-5](\D|$)/.test(String(l || '').trim().toUpperCase().replace(/^(LỚP|KHỐI)\s*/, '').replace(/\s+/g, ''));
+  const laTieuHoc = l => { const x = String(l || '').trim().toUpperCase().replace(/^(LỚP|KHỐI)\s*/, '').replace(/\s+/g, ''); return /^[1-5](\D|$)/.test(x) || x === 'DEMOTH'; };
   function sangTieuHoc() {
     const P = Object.assign({}, S); delete P.dangThi;
     try { sessionStorage.setItem('thi_phien_th', JSON.stringify(P)); } catch (e) {}
@@ -208,7 +211,7 @@
     T.cau.forEach((q, i) => {
       dem[q.dang] = (dem[q.dang] || 0) + 1;
       if (q.dang !== phanTruoc) { phanTruoc = q.dang; html += `<h2 class="phan-tieu-de">${PHAN[q.dang] || DANG[q.dang]}</h2><p class="mo">${HUONG_DAN[q.dang]}</p>`; }
-      html += `<section class="the cau" id="c${i}" data-i="${i}"><span class="diem">${fmtDiem(q.diem)} đ</span><div class="nd"><span class="so">Câu ${dem[q.dang]}.</span>${esc(q.nd)}</div>${oTraLoi(q, i)}</section>`;
+      html += `<section class="the cau" id="c${i}" data-i="${i}"><span class="diem">${fmtDiem(q.diem)} đ</span><div class="nd"><span class="so">Câu ${dem[q.dang]}.</span>${hinh(q.nd)}</div>${oTraLoi(q, i)}</section>`;
     });
     $app.innerHTML = `<div class="thanh-thi"><div class="trong"><div style="min-width:0"><b style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(T.ten)}</b><span class="mo">Mã đề ${esc(T.maDe)} · ${esc(S.ten)} · ${esc(S.lop)}</span></div>
       <div class="dong-ho" id="dh" role="timer" aria-label="Thời gian còn lại">--:--</div></div><div class="tien-do"><i id="td"></i></div></div>
@@ -237,8 +240,8 @@
     batDongHo();
   }
   function oTraLoi(q, i) {
-    if (q.dang === 'TN') return `<div class="lua-chon" role="radiogroup">${q.o.map((o, j) => `<label><input type="radio" name="q${i}" value="${j}"><span class="chu-cai">${'ABCD'[j]}.</span><span>${esc(o)}</span></label>`).join('')}</div>`;
-    if (q.dang === 'DS') return `<table class="ds"><tbody>${q.y.map((y, j) => `<tr><td><b>${'abcd'[j]})</b> ${esc(y)}</td><td style="width:1%"><div class="chon-ds" role="radiogroup" aria-label="Ý ${'abcd'[j]}"><label><input type="radio" name="q${i}_${j}" value="1">Đúng</label><label><input type="radio" name="q${i}_${j}" value="0">Sai</label></div></td></tr>`).join('')}</tbody></table>`;
+    if (q.dang === 'TN') return `<div class="lua-chon" role="radiogroup">${q.o.map((o, j) => `<label><input type="radio" name="q${i}" value="${j}"><span class="chu-cai">${'ABCD'[j]}.</span><span>${hinh(o)}</span></label>`).join('')}</div>`;
+    if (q.dang === 'DS') return `<table class="ds"><tbody>${q.y.map((y, j) => `<tr><td><b>${'abcd'[j]})</b> ${hinh(y)}</td><td style="width:1%"><div class="chon-ds" role="radiogroup" aria-label="Ý ${'abcd'[j]}"><label><input type="radio" name="q${i}_${j}" value="1">Đúng</label><label><input type="radio" name="q${i}_${j}" value="0">Sai</label></div></td></tr>`).join('')}</tbody></table>`;
     if (q.dang === 'TLN') return `<label class="truong" style="margin:0">Câu trả lời<input type="text" name="q${i}" maxlength="200" autocomplete="off"></label>`;
     return `<textarea name="q${i}" maxlength="5000" rows="7" aria-label="Bài làm câu tự luận"></textarea>`;
   }
