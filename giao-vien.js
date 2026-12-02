@@ -239,9 +239,12 @@ Hướng dẫn chấm: …</pre>
     document.querySelectorAll('#ctruc input').forEach(i => i.oninput = tinh);
     // Bộ chỉ có câu nhiều lựa chọn (bộ tiểu học): gợi ý TT27, 10 câu × 1 điểm, Mức 1–2–3 = 5–3–2.
     // Bộ THCS: gợi ý cấu trúc CV 7991 khi ngân hàng đủ câu.
-    const tieuHoc = dangCo.length === 1 && dangCo[0] === 'TN';
-    const goiY = tieuHoc ? { 'TN|1': 5, 'TN|2': 3, 'TN|3': 2 } : { 'TN|1': 8, 'TN|2': 4, 'DS|': 2, 'TLN|1': 1, 'TLN|2': 2, 'TLN|3': 1, 'TL|2': 1, 'TL|3': 1 };
-    if (tieuHoc) { const o = document.querySelector('#ctruc input[data-diem="TN"]'); if (o) o.value = '1'; }
+    // Bộ tiểu học có câu ghi "TT27" (kết hợp TN và tự luận): 13 câu theo đề mẫu Sở Hà Nội, điểm lấy theo ngân hàng.
+    const tieuHoc = dangCo.length === 1 && dangCo[0] === 'TN', tt27 = !!b.tt27;
+    const goiY = tt27 ? { 'TN|1': 6, 'DS|1': 1, 'TLN|1': 1, 'TN|2': 2, 'TLN|2': 1, 'TL|2': 1, 'TL|3': 1 }
+      : tieuHoc ? { 'TN|1': 5, 'TN|2': 3, 'TN|3': 2 } : { 'TN|1': 8, 'TN|2': 4, 'DS|': 2, 'TLN|1': 1, 'TLN|2': 2, 'TLN|3': 1, 'TL|2': 1, 'TL|3': 1 };
+    if (tt27) document.querySelectorAll('#ctruc input[data-diem]').forEach(o => { o.value = ''; });
+    else if (tieuHoc) { const o = document.querySelector('#ctruc input[data-diem="TN"]'); if (o) o.value = '1'; }
     document.querySelectorAll('#ctruc input[data-dang]').forEach(i => { const v = goiY[i.dataset.dang + '|' + i.dataset.muc]; if (v && v <= +i.max) i.value = v; });
     tinh();
   }

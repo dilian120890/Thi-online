@@ -189,13 +189,14 @@ function deDayDu_(maKT, maDe) {
   var ds = JSON.parse(r[2]);
   var bank = {};
   rows_('NganHang').forEach(function (x) { bank[String(x[0])] = x; });
-  var cau = [], khoa = [];
+  var cau = [], khoa = [], tt27 = false;
   ds.forEach(function (it, i) {
     var x = bank[it.id];
     if (!x) throw new Error('Câu ' + it.id + ' không còn trong ngân hàng');
     var dang = String(x[2]).toUpperCase(), opts = [x[6], x[7], x[8], x[9]].map(String);
     var q = { so: i + 1, dang: dang, nd: String(x[5]), diem: it.diem };
     var k = { id: it.id, dang: dang, diem: it.diem };
+    if (/^\s*TT27/i.test(String(x[12] || ''))) { k.tt27 = 1; tt27 = true; } // câu tiểu học chấm theo TT27
     if (dang === 'TN') {
       var n = opts.filter(function (s) { return s !== ''; }).length;
       var perm = (it.p || [0, 1, 2, 3]).filter(function (j) { return j < n; });
@@ -215,7 +216,7 @@ function deDayDu_(maKT, maDe) {
     }
     cau.push(q); khoa.push(k);
   });
-  var out = { cau: cau, khoa: khoa };
+  var out = { cau: cau, khoa: khoa, tt27: tt27 };
   try { cache_().put(key, JSON.stringify(out), 21600); } catch (err) {}
   return out;
 }
@@ -284,7 +285,8 @@ function cham_(khoa, tl) {
     if (k.dang === 'TN') { d = (a === k.a) ? k.diem : 0; diem.TN += d; chiTiet.push(a == null ? '-' : 'ABCD'.charAt(a)); }
     else if (k.dang === 'DS') {
       var n = 0; k.a.forEach(function (v, j) { if (a && a[j] === v) n++; });
-      d = k.a.length === 4 ? DS_THANG[n] * k.diem : k.diem * n / k.a.length; diem.DS += d;
+      // TT27 (tiểu học): mỗi ý đúng = điểm câu / số ý. THCS: bậc thang CV 7991.
+      d = (k.a.length === 4 && !k.tt27) ? DS_THANG[n] * k.diem : k.diem * n / k.a.length; diem.DS += d;
       chiTiet.push((a || []).map(function (v) { return v === true ? 'Đ' : v === false ? 'S' : '-'; }).join(''));
     }
     else if (k.dang === 'TLN') { d = khopTLN_(a, k.a) ? k.diem : 0; diem.TLN += d; chiTiet.push(str_(a, 100)); }
@@ -312,8 +314,10 @@ API.nopBai = function (d) {
     var tre = now > bd + (kt.phut + CAU_HINH.PHUT_DU) * 60000;
     var trangThai = tre ? 'Nộp muộn' : (c.coTL ? 'Chờ chấm tự luận' : 'Đã chấm');
     s.getRange(row, 8, 1, 11).setValues([[new Date(now), phutLam, c.TN, c.DS, c.TLN, c.coTL ? '' : 0, '', trangThai, Number(d.roiTrang) || 0, c.tuLuan, JSON.stringify({ tl: tl, ct: c.chiTiet })]]);
-    s.getRange(row, 14).setFormula('=SUM(J' + row + ':M' + row + ')');
+    // Đề tiểu học (có câu ghi TT27): tổng làm tròn thành số nguyên, 0,5 làm tròn lên
+    s.getRange(row, 14).setFormula(de.tt27 ? '=ROUND(SUM(J' + row + ':M' + row + '))' : '=SUM(J' + row + ':M' + row + ')');
     var tong = round2_(c.TN + c.DS + c.TLN);
+    if (de.tt27 && !c.coTL) tong = Math.round(tong);
     return { ok: true, hienDiem: kt.hienDiem, ketQua: kt.hienDiem ? { TN: c.TN, DS: c.DS, TLN: c.TLN, tong: tong, coTL: c.coTL } : null, tre: tre };
   });
 };
@@ -329,6 +333,7 @@ API.gv_dsNganHang = function () {
     var b = String(r[1]) || '(chưa đặt tên)', dg = String(r[2]).toUpperCase(), m = String(r[4] || '');
     bo[b] = bo[b] || { ten: b, tong: 0, dem: {}, chuDe: {} };
     bo[b].tong++;
+    if (/^\s*TT27/i.test(String(r[12] || ''))) bo[b].tt27 = true;
     var k = dg + '|' + m; bo[b].dem[k] = (bo[b].dem[k] || 0) + 1;
     if (r[3]) bo[b].chuDe[r[3]] = 1;
   });
