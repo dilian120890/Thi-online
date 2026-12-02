@@ -151,7 +151,16 @@
   }
 
   /* ===== 3. Chọn bài thi ===== */
+  /* Học sinh lớp 1–5 dùng trang thi tiểu học (tieu-hoc/): chuyển sang, mang theo phiên đăng nhập */
+  const laTieuHoc = l => /^[1-5](\D|$)/.test(String(l || '').trim().toUpperCase().replace(/^(LỚP|KHỐI)\s*/, '').replace(/\s+/g, ''));
+  function sangTieuHoc() {
+    const P = Object.assign({}, S); delete P.dangThi;
+    try { sessionStorage.setItem('thi_phien_th', JSON.stringify(P)); } catch (e) {}
+    $app.innerHTML = `<div class="khung" style="max-width:520px">${dauTrang('Trang thi tiểu học')}<div class="the"><p>Em học <b>${esc(tenLop(S.lop))}</b>, em làm bài ở trang thi tiểu học. Đang chuyển trang…</p><a class="nut chinh" href="tieu-hoc/" style="width:100%">Vào trang thi tiểu học</a></div></div>`;
+    setTimeout(() => { location.href = 'tieu-hoc/'; }, 800);
+  }
   async function manDsKyThi() {
+    if (laTieuHoc(S.lop) && !S.dangThi) return sangTieuHoc();
     $app.innerHTML = `<div class="khung">${dauTrang('Chọn bài thi')}${theNguoi()}<div id="ds"><p class="mo">Đang tải danh sách bài thi…</p></div></div>`;
     ganNguoi();
     try {

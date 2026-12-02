@@ -5,6 +5,10 @@
   const DANG = { TN: 'Nhiều lựa chọn', DS: 'Đúng/Sai', TLN: 'Trả lời ngắn', TL: 'Tự luận' };
   const DIEM = { TN: 0.25, DS: 1, TLN: 0.5, TL: '' };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  /* Mã hình của bộ tiểu học: [[anh:cn3/01_2_5]] → ảnh tieu-hoc/anh/cn3/01_2_5.jpg; [[hinh:💧]] → hình biểu tượng */
+  const hinh = s => esc(s).replace(/\[\[anh:([\w\-./]+?)\]\]/g, (m, d) => d.includes('..') ? m : `<img class="anh-cau" src="tieu-hoc/anh/${d}.jpg" alt="" loading="lazy">`)
+    .replace(/\[\[hinh:([^\]]{1,16})\]\]/g, '<span class="hinh-cau" aria-hidden="true">$1</span>');
+  const rut = (s, n) => { s = String(s == null ? '' : s); if (s.length <= n) return s; let c = s.slice(0, n); const a = c.lastIndexOf('[['); if (a >= 0 && c.indexOf(']]', a) < 0) { const b = s.indexOf(']]', a); c = b >= 0 ? s.slice(0, b + 2) : c.slice(0, a); } return c + '…'; };
   const fd = x => x === '' || x == null ? '' : (Math.round(+x * 100) / 100).toString().replace('.', ',');
   const gio = t => t ? new Date(t).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : '';
   let MK = sessionStorage.getItem('gv_mk') || '', sheetUrl = '', tab = 'hs', NH = [], KT = [], HS = [];
@@ -162,7 +166,7 @@ Hướng dẫn chấm: …</pre>
       <div class="chi-so">${Object.keys(DANG).filter(k => dem[k]).map(k => `<div><b>${dem[k]}</b><span class="mo">${DANG[k]}</span></div>`).join('')}</div>
       ${loi.length ? `<div class="bao vang"><b>${loi.length} chỗ cần xem lại</b> (các câu này vẫn được lưu, nhưng nên sửa trong Google Sheet):<ul>${loi.slice(0, 15).map(l => `<li>${esc(l)}</li>`).join('')}${loi.length > 15 ? '<li>…</li>' : ''}</ul></div>` : '<div class="bao xanh">Tất cả các câu đều có đủ đáp án.</div>'}
       <div class="cuon" style="margin:12px 0"><table class="bang"><thead><tr><th>#</th><th>Dạng</th><th>Chủ đề</th><th>Mức</th><th>Nội dung</th><th>Đáp án</th><th class="so">Điểm</th></tr></thead><tbody>
-      ${ds.slice(0, 300).map((c, i) => `<tr><td>${i + 1}</td><td>${c.dang}</td><td>${esc(c.chuDe)}</td><td>${esc(c.muc)}</td><td>${esc(c.nd).slice(0, 160)}${c.A ? `<div class="mo">A. ${esc(c.A).slice(0, 60)} · B. ${esc(c.B).slice(0, 60)}${c.C ? ' · C. ' + esc(c.C).slice(0, 60) : ''}${c.D ? ' · D. ' + esc(c.D).slice(0, 60) : ''}</div>` : ''}</td><td class="dap-an">${esc(c.dapAn || (c.hd ? 'Có HD chấm' : '')).slice(0, 60)}</td><td class="so">${fd(c.diem)}</td></tr>`).join('')}</tbody></table></div>
+      ${ds.slice(0, 300).map((c, i) => `<tr><td>${i + 1}</td><td>${c.dang}</td><td>${esc(c.chuDe)}</td><td>${esc(c.muc)}</td><td>${hinh(rut(c.nd, 160))}${c.A ? `<div class="mo">A. ${hinh(rut(c.A, 60))} · B. ${hinh(rut(c.B, 60))}${c.C ? ' · C. ' + hinh(rut(c.C, 60)) : ''}${c.D ? ' · D. ' + hinh(rut(c.D, 60)) : ''}</div>` : ''}</td><td class="dap-an">${esc(c.dapAn || (c.hd ? 'Có HD chấm' : '')).slice(0, 60)}</td><td class="so">${fd(c.diem)}</td></tr>`).join('')}</tbody></table></div>
       <div class="hang"><label class="truong" style="margin:0;flex:1;min-width:220px">Tên bộ ngân hàng (môn, khối, kỳ)<input type="text" id="ten-bo" value="${esc(tenGoiY)}" maxlength="60"></label>
       <label class="hang" style="margin-top:22px"><input type="checkbox" id="thay"> Thay thế bộ cùng tên</label>
       <button class="nut chinh" id="luu" style="margin-top:22px">Lưu ${ds.length} câu vào ngân hàng</button></div><div id="tb-luu"></div>`;
@@ -233,8 +237,11 @@ Hướng dẫn chấm: …</pre>
       document.getElementById('tong').textContent = n ? `Mỗi đề: ${n} câu · ${thieu ? 'khoảng ' : ''}${fd(diem)} điểm${thieu ? ' + điểm tự luận theo ngân hàng' : ''}` : '';
     };
     document.querySelectorAll('#ctruc input').forEach(i => i.oninput = tinh);
-    // Gợi ý cấu trúc CV 7991 khi ngân hàng đủ câu
-    const goiY = { 'TN|1': 8, 'TN|2': 4, 'DS|': 2, 'TLN|1': 1, 'TLN|2': 2, 'TLN|3': 1, 'TL|2': 1, 'TL|3': 1 };
+    // Bộ chỉ có câu nhiều lựa chọn (bộ tiểu học): gợi ý TT27, 10 câu × 1 điểm, Mức 1–2–3 = 5–3–2.
+    // Bộ THCS: gợi ý cấu trúc CV 7991 khi ngân hàng đủ câu.
+    const tieuHoc = dangCo.length === 1 && dangCo[0] === 'TN';
+    const goiY = tieuHoc ? { 'TN|1': 5, 'TN|2': 3, 'TN|3': 2 } : { 'TN|1': 8, 'TN|2': 4, 'DS|': 2, 'TLN|1': 1, 'TLN|2': 2, 'TLN|3': 1, 'TL|2': 1, 'TL|3': 1 };
+    if (tieuHoc) { const o = document.querySelector('#ctruc input[data-diem="TN"]'); if (o) o.value = '1'; }
     document.querySelectorAll('#ctruc input[data-dang]').forEach(i => { const v = goiY[i.dataset.dang + '|' + i.dataset.muc]; if (v && v <= +i.max) i.value = v; });
     tinh();
   }
@@ -278,9 +285,9 @@ Hướng dẫn chấm: …</pre>
       const dem = {}; let phan = '';
       $hop.innerHTML = `<div class="hang cach"><h2 style="margin:0">Mã đề ${esc(j.maDe)}</h2><div class="hang"><select id="chon-de">${j.cacDe.map(d => `<option value="${esc(d.ma)}" ${d.ma === j.maDe ? 'selected' : ''}>Đề ${esc(d.ma)}${d.giao ? ' · ' + esc(d.giao) : ''}</option>`).join('')}</select><button class="nut nho" id="in">In</button><button class="nut nho" id="dong">Đóng</button></div></div>
         ${j.cau.map(q => { dem[q.dang] = (dem[q.dang] || 0) + 1; const h = q.dang !== phan ? `<h3 class="phan-tieu-de">${DANG[q.dang]}</h3>` : ''; phan = q.dang;
-          return `${h}<div style="margin-bottom:14px"><b>Câu ${dem[q.dang]}.</b> <span style="white-space:pre-wrap">${esc(q.nd)}</span> <span class="mo">(${fd(q.diem)} đ)</span>
-          ${q.o ? `<div>${q.o.map((o, i) => `<div ${'ABCD'[i] === q.dapAn ? 'class="dap-an"' : ''}>${'ABCD'[i]}. ${esc(o)}</div>`).join('')}</div>` : ''}
-          ${q.y ? `<div>${q.y.map((y, i) => `<div>${'abcd'[i]}) ${esc(y)} <span class="dap-an">(${q.dapAn[i] || '?'})</span></div>`).join('')}</div>` : ''}
+          return `${h}<div style="margin-bottom:14px"><b>Câu ${dem[q.dang]}.</b> <span style="white-space:pre-wrap">${hinh(q.nd)}</span> <span class="mo">(${fd(q.diem)} đ)</span>
+          ${q.o ? `<div>${q.o.map((o, i) => `<div ${'ABCD'[i] === q.dapAn ? 'class="dap-an"' : ''}>${'ABCD'[i]}. ${hinh(o)}</div>`).join('')}</div>` : ''}
+          ${q.y ? `<div>${q.y.map((y, i) => `<div>${'abcd'[i]}) ${hinh(y)} <span class="dap-an">(${q.dapAn[i] || '?'})</span></div>`).join('')}</div>` : ''}
           ${q.dang === 'TLN' ? `<div class="dap-an">Đáp án: ${esc(q.dapAn)}</div>` : ''}${q.dang === 'TL' && q.dapAn ? `<div class="mo" style="white-space:pre-wrap"><b>Hướng dẫn chấm:</b>\n${esc(q.dapAn)}</div>` : ''}</div>`; }).join('')}`;
       document.getElementById('chon-de').onchange = e => xemDe(ma, e.target.value);
       document.getElementById('dong').onclick = () => $hop.close();

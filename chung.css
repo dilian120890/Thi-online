@@ -146,3 +146,5 @@ pre.mau { background: #F7F9FC; border: 1px solid var(--vien); border-radius: 10p
 .the-dn { border-top: 4px solid #2F6B4F; }
 .logo-truong { display: block; width: 150px; height: auto; margin: 0 auto 12px; }
 @media (max-width: 480px) { .logo-truong { width: 116px; } }
+.anh-cau { display: inline-block; vertical-align: middle; max-width: 88px; max-height: 66px; border-radius: 6px; margin: 2px 4px; object-fit: contain; background: #fff; border: 1px solid #E2E8F0; }
+.hinh-cau { font-size: 1.4em; vertical-align: middle; margin: 0 3px; }
