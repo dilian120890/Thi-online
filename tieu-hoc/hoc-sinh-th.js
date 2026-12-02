@@ -19,7 +19,7 @@
   }
   const chiChu = s => String(s || '').replace(/\[\[[^\]]*\]\]/g, '').trim();
   const coHinh = s => /\[\[(anh|hinh):/.test(String(s || ''));
-  const tachHinh = s => { const hinh = (String(s).match(/\[\[[^\]]*\]\]/g) || []).join(' '); return { chu: chiChu(s), hinh }; };
+  const tachHinh = s => { const hinh = (String(s).match(/\[\[(anh|hinh):[^\]]*\]\]/g) || []).join(' '); return { chu: chiChu(s), hinh }; };
   const tenLop = l => /^khối/i.test(l || '') ? l : 'Lớp ' + l;
   const fmtDiem = x => (Math.round((+x || 0) * 100) / 100).toString().replace('.', ',');
 
@@ -253,22 +253,48 @@
     document.getElementById('toi').textContent = i < n - 1 ? 'Câu sau →' : 'Nộp bài ✓';
     window.scrollTo({ top: 0 });
   }
-  /* Một câu: đề (chữ + hình) và phương án */
+  /* Câu nối / sắp xếp ghi trong nội dung:
+     nối:    "Đề\n1. X\n2. Y\n---\na. P\nb. Q\n[[noi]]"  → đáp án "1-b, 2-a"
+     sắp xếp: "Đề\n(1) X\n(2) Y\n(3) Z\n[[sapxep]]"     → đáp án "2-1-3" (thứ tự số của các bước) */
+  function phanTich(nd) {
+    const dong = String(nd).split('\n').map(x => x.trim()).filter(Boolean);
+    const dau = [], trai = [], phai = [], buoc = [];
+    let sauGach = false;
+    const kieu = /\[\[noi\]\]/.test(nd) ? 'noi' : /\[\[sapxep\]\]/.test(nd) ? 'sapxep' : '';
+    dong.forEach(x => {
+      if (x === '---') { sauGach = true; return; }
+      let m;
+      if (kieu === 'noi' && !sauGach && (m = x.match(/^(\d+)\.\s*(.*)$/))) trai.push(m[2]);
+      else if (kieu === 'noi' && sauGach && (m = x.match(/^([a-d])\.\s*(.*)$/))) phai.push(m[2]);
+      else if (kieu === 'sapxep' && (m = x.match(/^\((\d+)\)\s*(.*)$/))) buoc.push(m[2]);
+      else dau.push(x);
+    });
+    return { kieu, dau: dau.join(' '), trai, phai, buoc };
+  }
+  const muc = (s, lop) => { const t = tachHinh(s); return `${t.hinh ? hien(t.hinh, lop) : ''}${t.chu ? `<span>${esc(t.chu)}</span>` : ''}`; };
+  /* Một câu: đề (chữ + hình) và phần trả lời */
   function oCau(q, i) {
-    const de = tachHinh(q.nd);
+    const pt = q.dang === 'TLN' ? phanTich(q.nd) : { kieu: '' };
+    const de = tachHinh(pt.kieu ? pt.dau : q.nd);
     let html = `<div class="nd th-nd">${esc(de.chu)}</div>${de.hinh ? `<div class="th-hinh">${hien(de.hinh, 'to')}</div>` : ''}`;
     if (q.dang === 'TN') {
       const toanHinh = q.o.every(o => coHinh(o) && !chiChu(o));
-      html += `<div class="lua-chon th-chon ${toanHinh ? 'chon-hinh' : ''} ${q.o.length === 2 ? 'hai' : ''}" role="radiogroup" aria-label="Chọn đáp án câu ${i + 1}">${q.o.map((o, j) => {
-        const t = tachHinh(o);
-        return `<label><input type="radio" name="q${i}" value="${j}"><span class="chu-cai">${'ABCD'[j]}</span><span class="th-pa">${t.hinh ? hien(t.hinh, 'nho') : ''}${t.chu ? `<span>${esc(t.chu)}</span>` : ''}</span></label>`;
-      }).join('')}</div>`;
+      html += `<div class="lua-chon th-chon ${toanHinh ? 'chon-hinh' : ''} ${q.o.length === 2 ? 'hai' : ''}" role="radiogroup" aria-label="Chọn đáp án câu ${i + 1}">${q.o.map((o, j) =>
+        `<label><input type="radio" name="q${i}" value="${j}"><span class="chu-cai">${'ABCD'[j]}</span><span class="th-pa">${muc(o, 'nho')}</span></label>`).join('')}</div>`;
     } else if (q.dang === 'DS') {
-      html += `<table class="ds"><tbody>${q.y.map((y, j) => `<tr><td><b>${'abcd'[j]})</b> ${hien(y)}</td><td style="width:1%"><div class="chon-ds" role="radiogroup" aria-label="Ý ${'abcd'[j]}"><label><input type="radio" name="q${i}_${j}" value="1">Đúng</label><label><input type="radio" name="q${i}_${j}" value="0">Sai</label></div></td></tr>`).join('')}</tbody></table>`;
+      html += `<p class="mo">Em chọn <b>Đ</b> (đúng) hoặc <b>S</b> (sai) cho từng ý.</p><table class="ds th-ds"><tbody>${q.y.map((y, j) => `<tr><td><b>${'abcd'[j]})</b> ${muc(y, 'nho')}</td><td style="width:1%"><div class="chon-ds" role="radiogroup" aria-label="Ý ${'abcd'[j]}"><label><input type="radio" name="q${i}_${j}" value="1">Đ</label><label><input type="radio" name="q${i}_${j}" value="0">S</label></div></td></tr>`).join('')}</tbody></table>`;
+    } else if (pt.kieu === 'noi') {
+      const ab = 'abcd';
+      html += `<div class="th-noi"><div class="th-cot"><p class="mo">Cột A</p>${pt.trai.map((t, k) => `<div class="th-the"><b class="th-nhan">${k + 1}</b><span class="th-pa">${muc(t, 'nho')}</span>
+          <select class="th-sel" data-k="${k}" aria-label="Nối ${k + 1} với"><option value="">Nối với…</option>${pt.phai.map((_, j) => `<option value="${ab[j]}">${ab[j]}</option>`).join('')}</select></div>`).join('')}</div>
+        <div class="th-cot"><p class="mo">Cột B</p>${pt.phai.map((t, j) => `<div class="th-the"><b class="th-nhan b">${ab[j]}</b><span class="th-pa">${muc(t, 'nho')}</span></div>`).join('')}</div></div>`;
+    } else if (pt.kieu === 'sapxep') {
+      html += `<div class="th-cot">${pt.buoc.map((t, k) => `<div class="th-the"><b class="th-nhan">(${k + 1})</b><span class="th-pa">${muc(t, 'nho')}</span></div>`).join('')}</div>
+        <p class="mo" style="margin-top:12px">Em chọn số của việc làm ở từng bước:</p><div class="th-buoc">${pt.buoc.map((_, k) => `<label>Bước ${k + 1}<select class="th-sel" data-k="${k}"><option value="">…</option>${pt.buoc.map((__, j) => `<option value="${j + 1}">(${j + 1})</option>`).join('')}</select></label>`).join('')}</div>`;
     } else if (q.dang === 'TLN') {
       html += `<label class="truong" style="margin:0">Em viết câu trả lời<input type="text" name="q${i}" maxlength="200" autocomplete="off" class="th-o"></label>`;
     } else {
-      html += `<textarea name="q${i}" maxlength="5000" rows="6" aria-label="Bài làm" class="th-o"></textarea>`;
+      html += `<p class="mo">Em viết câu trả lời vào ô dưới đây. Thầy cô sẽ chấm phần này.</p><textarea name="q${i}" maxlength="5000" rows="6" aria-label="Bài làm" class="th-o"></textarea>`;
     }
     return html;
   }
@@ -276,6 +302,11 @@
     const el = document.getElementById('c' + i);
     if (q.dang === 'TN') { const c = el.querySelector('input:checked'); return c ? +c.value : null; }
     if (q.dang === 'DS') return q.y.map((_, j) => { const c = el.querySelector(`input[name="q${i}_${j}"]:checked`); return c ? c.value === '1' : null; });
+    const sel = [...el.querySelectorAll('select.th-sel')];
+    if (sel.length) {
+      if (sel.some(x => !x.value)) return sel.some(x => x.value) ? { nhap: sel.map(x => x.value) } : null;
+      return /\[\[noi\]\]/.test(q.nd) ? sel.map((x, k) => `${k + 1}-${x.value}`).join(', ') : sel.map(x => x.value).join('-');
+    }
     return el.querySelector('input,textarea').value;
   }
   function datLai(q, i, v) {
@@ -283,9 +314,15 @@
     const el = document.getElementById('c' + i);
     if (q.dang === 'TN') { const c = el.querySelector(`input[value="${v}"]`); if (c) c.checked = true; }
     else if (q.dang === 'DS') v.forEach((x, j) => { if (x != null) { const c = el.querySelector(`input[name="q${i}_${j}"][value="${x ? 1 : 0}"]`); if (c) c.checked = true; } });
-    else el.querySelector('input,textarea').value = v;
+    else {
+      const sel = [...el.querySelectorAll('select.th-sel')];
+      if (sel.length) {
+        const ds = v && v.nhap ? v.nhap : String(v).split(/,\s*|-(?=\d)|-$/).map(x => x.includes('-') ? x.split('-')[1] : x);
+        sel.forEach((x, k) => { if (ds[k] != null) x.value = ds[k]; });
+      } else el.querySelector('input,textarea').value = v;
+    }
   }
-  const daTraLoi = x => Array.isArray(x) ? x.every(v => v != null) : (x != null && String(x).trim() !== '');
+  const daTraLoi = x => Array.isArray(x) ? x.every(v => v != null) : (x != null && typeof x !== 'object' && String(x).trim() !== '');
   function ghiNhan(i) {
     T.tl[i] = docTraLoi(T.cau[i], i);
     localStorage.setItem('thi_tl_' + T.maBai, JSON.stringify(T.tl));
@@ -326,7 +363,7 @@
     localStorage.setItem('thi_tl_' + T.maBai, JSON.stringify(T.tl));
     const $nop = document.getElementById('nop'); if ($nop) { $nop.disabled = true; $nop.textContent = 'Đang nộp…'; }
     try {
-      const j = await api('nopBai', { maBai: T.maBai, traLoi: T.tl, roiTrang: T.roiTrang });
+      const j = await api('nopBai', { maBai: T.maBai, traLoi: T.tl.map(x => x && typeof x === 'object' && !Array.isArray(x) ? '' : x), roiTrang: T.roiTrang });
       clearInterval(T.hen); T.xong = true;
       localStorage.removeItem('thi_tl_' + T.maBai); localStorage.removeItem('thi_roi_' + T.maBai);
       S.dangThi = null; luuPhien();
@@ -341,16 +378,26 @@
 
   /* ===== 5. Kết quả ===== */
   function manKetQua(j, hetGio) {
-    const k = j.ketQua;
+    const k = j.ketQua, cau = (T && T.cau) || [];
     T = null;
     const nguyen = x => Math.floor((+x || 0) + 0.5); // TT27: điểm số nguyên, 0,5 làm tròn lên
-    let loiKhen = '';
-    if (k) { const d = nguyen(k.tong); loiKhen = d >= 9 ? 'Tuyệt vời! Em làm bài rất tốt.' : d >= 7 ? 'Em làm bài tốt lắm!' : d >= 5 ? 'Em đã cố gắng. Cùng ôn thêm nhé!' : 'Em cần ôn lại bài thêm. Cố lên nhé!'; }
+    // Bài đánh giá bằng nhận xét (TNXH/STEAM 2, 3): mọi câu trắc nghiệm 1 điểm → hiện số câu đúng và mức
+    const nhanXet = cau.length && cau.every(q => q.dang === 'TN' && +q.diem === 1);
+    let noiDung = '<p>Bài làm của em đã được lưu. Thầy cô sẽ thông báo kết quả sau.</p>';
+    if (k && nhanXet) {
+      const d = Math.round(+k.tong || 0), n = cau.length;
+      const m = d >= 9 ? ['Hoàn thành tốt', 'Tuyệt vời! Em nắm rất chắc bài.'] : d >= 5 ? ['Hoàn thành', 'Em làm bài tốt. Cùng ôn thêm nhé!'] : ['Chưa hoàn thành', 'Em cần ôn lại bài thêm. Cố lên nhé!'];
+      noiDung = `<p class="mo">Em làm đúng</p><div class="diem-to">${d}/${n} câu</div><p class="th-muc">${m[0]}</p><p class="th-khen">${m[1]}</p>`;
+    } else if (k && k.coTL) {
+      noiDung = `<p class="mo">Điểm phần máy chấm</p><div class="diem-to">${fmtDiem(k.tong)}</div><p class="th-khen">Em đã làm xong bài!</p>
+        <p class="mo">Phần tự luận thầy cô sẽ chấm rồi cộng vào. Điểm cuối cùng là số nguyên trên thang 10.</p>`;
+    } else if (k) {
+      const d = nguyen(k.tong);
+      noiDung = `<p class="mo">Điểm của em</p><div class="diem-to">${d}</div><p class="th-khen">${d >= 9 ? 'Tuyệt vời! Em làm bài rất tốt.' : d >= 7 ? 'Em làm bài tốt lắm!' : d >= 5 ? 'Em đã cố gắng. Cùng ôn thêm nhé!' : 'Em cần ôn lại bài thêm. Cố lên nhé!'}</p>`;
+    }
     $app.innerHTML = `<div class="khung" style="max-width:560px">${dauTrang('Em đã nộp bài')}
       <section class="the" style="text-align:center">${hetGio ? '<div class="bao vang">Hết giờ, bài của em đã được nộp tự động.</div>' : ''}
-      ${j.tre ? '<div class="bao vang">Bài được ghi nhận là nộp muộn.</div>' : ''}
-      ${k ? `<p class="mo">Điểm của em</p><div class="diem-to">${nguyen(k.tong)}</div><p class="th-khen">${esc(loiKhen)}</p>
-        ${k.coTL ? '<p class="mo">Phần tự luận thầy cô sẽ chấm và cộng vào sau.</p>' : ''}` : '<p>Bài làm của em đã được lưu. Thầy cô sẽ thông báo kết quả sau.</p>'}
+      ${j.tre ? '<div class="bao vang">Bài được ghi nhận là nộp muộn.</div>' : ''}${noiDung}
       <button class="nut chinh to" id="ve">Về danh sách bài thi</button></section></div>`;
     document.getElementById('ve').onclick = manDsKyThi;
   }

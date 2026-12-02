@@ -38,3 +38,19 @@ html:has(body.tieu-hoc) { background: #F3F8F1; }
   .th-chon.chon-hinh { grid-template-columns: 1fr 1fr; }
   .th-chon.chon-hinh .th-anh.nho { height: 120px; }
 }
+/* Đúng/Sai 4 ý, nối, sắp xếp */
+.th-ds td { font-size: 1.08rem; vertical-align: middle; }
+.th-ds .th-pa { display: inline-flex; }
+.th-ds .chon-ds label { min-width: 56px; min-height: 48px; font-size: 1.1rem; }
+.th-noi { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.th-cot { display: grid; gap: 10px; align-content: start; }
+.th-the { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 2px solid var(--vien); border-radius: 14px; background: #fff; flex-wrap: wrap; }
+.th-nhan { flex: none; min-width: 36px; height: 36px; padding: 0 6px; border-radius: 18px; display: grid; place-items: center; background: #E3F4EA; color: var(--chinh-dam); }
+.th-nhan.b { background: #FFF1D6; color: #8A5A00; }
+.th-the .th-pa { flex: 1; min-width: 120px; }
+.th-the .th-anh.nho { width: 90px; height: 90px; }
+.th-sel { min-height: 48px; font-size: 1.05rem; border: 2px solid var(--chinh); border-radius: 12px; padding: 6px 10px; background: #fff; }
+.th-buoc { display: flex; flex-wrap: wrap; gap: 12px; }
+.th-buoc label { display: flex; flex-direction: column; gap: 4px; font-weight: 700; }
+.th-muc { display: inline-block; margin: 6px 0 0; padding: 6px 18px; border-radius: 999px; background: #FFE08A; color: #6B4A00; font-weight: 800; font-size: 1.2rem; }
+@media (max-width: 600px) { .th-noi { grid-template-columns: 1fr; } }
