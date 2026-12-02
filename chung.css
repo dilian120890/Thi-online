@@ -144,3 +144,5 @@ pre.mau { background: #F7F9FC; border: 1px solid var(--vien); border-radius: 10p
 .lop-dn svg { width: 100%; height: auto; display: block; margin: 0 auto 14px; filter: drop-shadow(0 4px 14px rgba(20,40,70,.10)); }
 .lop-dn svg text { font-family: 'Be Vietnam Pro', system-ui, sans-serif; }
 .the-dn { border-top: 4px solid #2F6B4F; }
+.logo-truong { display: block; width: 150px; height: auto; margin: 0 auto 12px; }
+@media (max-width: 480px) { .logo-truong { width: 116px; } }

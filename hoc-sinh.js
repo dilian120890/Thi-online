@@ -52,6 +52,7 @@
     }
     const truong = typeof TEN_TRUONG !== 'undefined' ? TEN_TRUONG : '';
     return `<header class="dau-trang lop-dn">
+      <img class="logo-truong" src="anh/logo-grit.png" alt="Logo GRIT" width="180" height="149">
       <svg viewBox="0 0 560 290" role="img" aria-label="Tranh lớp học: bảng, màn hình tương tác, bàn giáo viên và 16 bàn học sinh">
         <rect x="4" y="4" width="552" height="282" rx="14" fill="#FBF6EE" stroke="#8A97A8" stroke-width="6"/>
         <rect x="20" y="16" width="70" height="26" rx="4" fill="#E8EDF3" stroke="#9AA6B5"/><text x="55" y="33" font-size="11" text-anchor="middle" fill="#5B6B80">Kệ</text>
