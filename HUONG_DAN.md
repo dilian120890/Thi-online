@@ -12,6 +12,7 @@
 | `GiaoVien` | Tập lệnh | `GiaoVien.gs` |
 | `CauHoiMau` | Tập lệnh | `CauHoiMau.gs` |
 | `Index` | HTML | `Index.html` |
+| `Anh` | HTML | `Anh.html` (ảnh 26 nhân vật) |
 
 4. Vào **Cài đặt dự án** (bánh răng), bật "Hiển thị tệp kê khai appsscript.json", rồi thay nội dung tệp đó bằng `appsscript.json`.
 5. Lưu, chọn hàm **caiDat** trên thanh công cụ, bấm **Chạy** và cấp quyền cho chính tài khoản của thầy/cô.
@@ -66,3 +67,25 @@ Tải lại Google Sheets để thấy menu **Thi Công nghệ**.
 - Apps Script giới hạn khoảng 30 lượt chạy đồng thời. **Hãy thử với một lớp trước khi thi lấy điểm**, và nên cho các lớp thi lệch giờ.
 - Nhiều học sinh bấm bắt đầu cùng giây có thể phải chờ hoặc bấm lại.
 - App không ngăn được việc mở tab khác hay dùng điện thoại tra cứu. Vẫn cần giáo viên coi thi.
+
+## Giao diện lớp học
+
+- Học sinh chọn nhân vật, đi vào chỗ của mình rồi bấm vào máy tính để thi.
+- Chỗ ngồi theo thứ tự trong trang `HocSinh` của từng lớp (cột `Lop`).
+- Các bạn cùng lớp đang vào app thấy nhân vật, tên và trạng thái của nhau (không thấy điểm). Cập nhật chậm khoảng 10-30 giây.
+- Tắt trình duyệt mà không đăng xuất thì nhân vật còn ở lại khoảng 1 phút.
+- Phần này làm máy chủ phải xử lý thêm, nên **hãy thử với cả lớp trước khi thi lấy điểm**.
+
+## Ngân hàng nâng độ khó V2 (đề xuất, chưa duyệt)
+
+- 36 câu SA/ESSAY (12 câu mỗi khối) nằm ở trang `CauHoi_nang_do_kho` của tệp dữ liệu nhập, `DuocDuyet = 0`. Chưa vào đề.
+- MD1–MD4 để trống: các câu này do giáo viên chấm tay theo `Rubric_nang_do_kho` (60 tiêu chí, 0,5 điểm mỗi tiêu chí).
+- Câu nhiều dòng (dữ kiện, a, b, c) hiển thị đúng xuống dòng; học sinh trả lời trong một ô.
+- Khi được duyệt: lập profile NANG_DO_KHO, mỗi nhóm A5, A6, A7, B5, B6, B7 chỉ rút từ 2 câu mới. Không đổi quota, trọng số, 45 phút.
+- `Phieu_sua_CN6-410` chỉ cập nhật ngân hàng gốc khi nội dung sửa được duyệt.
+
+## Học sinh xem câu đúng, câu sai sau khi nộp
+
+- Mỗi câu được đánh dấu Đúng / Sai / Đúng một phần / Chờ cô chấm. Câu mở có từ khóa báo từng ý a, b, c đạt hay chưa.
+- Đáp án đúng chỉ hiện khi `XemDapAn = CO` trong trang `CauHinh`. Để `KHONG` thì học sinh chỉ biết câu nào đúng, câu nào sai.
+- Khi bật, học sinh cũng thấy đáp án gợi ý của câu tự luận ngắn và tự luận. Từ khóa chấm không bao giờ gửi xuống máy học sinh.
