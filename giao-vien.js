@@ -186,13 +186,15 @@ Hướng dẫn chấm: …</pre>
   /* ===== 2. Tách đề ===== */
   async function tabTao() {
     $noi().innerHTML = '<p class="mo">Đang tải…</p>';
-    try { await taiNH(); } catch (e) { return bao($noi(), e.message); }
+    try { await taiNH(); await taiKT().catch(() => {}); } catch (e) { return bao($noi(), e.message); }
     if (!NH.length) { $noi().innerHTML = '<div class="the">Chưa có ngân hàng đề. Cô vào mục <b>2. Ngân hàng đề</b> để tải lên trước.</div>'; return; }
     $noi().innerHTML = `<form class="the" id="f"><h2>Tách ngân hàng thành các đề</h2>
       <p class="mo">App chọn ngẫu nhiên câu hỏi theo cấu trúc cô đặt, ưu tiên câu ít được dùng và phủ đều các chủ đề, nên các đề khác nhau nhưng tương đương.</p>
       <div class="luoi"><label class="truong">Bộ ngân hàng<select id="bo" name="bo">${NH.map(b => `<option>${esc(b.ten)}</option>`).join('')}</select></label>
         <label class="truong">Tên kỳ thi<input type="text" name="ten" required maxlength="120" placeholder="Kiểm tra cuối HK1 – Công nghệ 6"></label>
-        <label class="truong">Lớp được thi<input type="text" name="lop" placeholder="6G1, Khối 7 (trống = mọi lớp)"></label>
+        <label class="truong">Môn thi<input type="text" name="mon" required maxlength="60" list="ds-mon" placeholder="Công nghệ"></label><datalist id="ds-mon">${[...new Set(KT.map(k => k.mon).filter(Boolean))].map(m => `<option value="${esc(m)}">`).join('')}</datalist>
+        <label class="truong">Khối thi (học sinh chọn khối này khi thi)<input type="text" name="khoi" required maxlength="20" placeholder="6"></label>
+        <label class="truong">Lớp được thi (không bắt buộc)<input type="text" name="lop" placeholder="6G1, Khối 7 (trống = mọi lớp)"></label>
         <label class="truong">Thời gian (phút)<input type="number" name="phut" value="45" min="1" max="300" required></label>
         <label class="truong">Số đề cần tách<input type="number" name="soDe" value="4" min="1" max="100" required></label>
         <label class="truong">Số lần mỗi em được làm<input type="number" name="soLan" value="1" min="1" max="20" required></label></div>
@@ -201,6 +203,9 @@ Hướng dẫn chấm: …</pre>
       <div class="hang" style="margin-bottom:12px"><label class="hang"><input type="checkbox" name="tronCau" checked> Trộn thứ tự câu trong mỗi phần</label>
         <label class="hang"><input type="checkbox" name="tronDapAn" checked> Trộn thứ tự phương án A–D</label>
         <label class="hang"><input type="checkbox" name="hienDiem" checked> Cho học sinh xem điểm ngay sau khi nộp</label>
+        <label class="hang"><input type="checkbox" name="xemDungSai" checked> Cho xem câu đúng, câu sai</label>
+        <label class="hang"><input type="checkbox" name="xemDapAn"> Cho xem đáp án sau khi nộp</label>
+        <label class="hang"><input type="checkbox" name="chamDS"> Đúng/Sai chấm tuyến tính (mỗi ý đúng = điểm câu ÷ 4)</label>
         <label class="hang"><input type="checkbox" name="mo"> Mở cho học sinh vào thi ngay</label></div>
       <h3>Cấu trúc mỗi đề</h3><p class="mo">Ghi số câu cần lấy ở mỗi ô (số trong ngoặc là số câu đang có trong ngân hàng). Để trống ô điểm thì lấy điểm ghi trong ngân hàng.</p>
       <div id="ctruc"></div><p id="tong" style="font-weight:700"></p>
@@ -218,7 +223,7 @@ Hướng dẫn chấm: …</pre>
       if (!phan.length) return bao(document.getElementById('tb'), 'Cô ghi số câu cho ít nhất một ô.');
       b.disabled = true; b.textContent = 'Đang tách đề…';
       try {
-        const j = await api('gv_taoKyThi', { bo: f.get('bo'), ten: f.get('ten'), lop: f.get('lop'), phut: +f.get('phut'), soDe: +f.get('soDe') || 1, soLan: +f.get('soLan') || 1, moiEmMotDe: !!f.get('moiEmMotDe'), tronCau: !!f.get('tronCau'), tronDapAn: !!f.get('tronDapAn'), hienDiem: !!f.get('hienDiem'), mo: !!f.get('mo'), phan });
+        const j = await api('gv_taoKyThi', { bo: f.get('bo'), ten: f.get('ten'), lop: f.get('lop'), phut: +f.get('phut'), soDe: +f.get('soDe') || 1, soLan: +f.get('soLan') || 1, moiEmMotDe: !!f.get('moiEmMotDe'), tronCau: !!f.get('tronCau'), tronDapAn: !!f.get('tronDapAn'), hienDiem: !!f.get('hienDiem'), mo: !!f.get('mo'), mon: f.get('mon'), khoi: f.get('khoi'), xemDungSai: !!f.get('xemDungSai'), xemDapAn: !!f.get('xemDapAn'), chamDS: f.get('chamDS') ? 'tuyen-tinh' : '', phan });
         document.getElementById('tb').innerHTML = `<div class="bao xanh">Đã tách <b>${j.soDe} đề</b> (mã đề 101–${100 + j.soDe})${j.moiEmMotDe ? ', mỗi học sinh một đề riêng' : ''}, mỗi đề ${j.soCau} câu, ${fd(j.tongDiem)} điểm. Mã kỳ thi: <b>${esc(j.ma)}</b>.<br>${f.get('mo') ? 'Kỳ thi đã mở cho học sinh.' : 'Kỳ thi đang đóng; cô mở ở mục <b>4. Kỳ thi</b>.'}</div><button class="nut" type="button" id="xem-kt">Xem kỳ thi →</button>`;
         document.getElementById('xem-kt').onclick = () => { tab = 'kt'; khung(); };
         b.textContent = 'Tách thêm kỳ thi khác'; b.disabled = false;
@@ -255,14 +260,16 @@ Hướng dẫn chấm: …</pre>
     try { await taiKT(); } catch (e) { return bao($noi(), e.message); }
     if (!KT.length) { $noi().innerHTML = '<div class="the">Chưa có kỳ thi. Cô vào mục <b>3. Tách đề, tạo kỳ thi</b>.</div>'; return; }
     $noi().innerHTML = KT.slice().reverse().map(k => `<section class="the" data-ma="${esc(k.ma)}"><div class="hang cach"><div><h3 style="margin:0">${esc(k.ten)} ${k.mo ? '<span class="nhan xanh">Đang mở</span>' : '<span class="nhan">Đang đóng</span>'}</h3>
-      <div class="mo">Mã ${esc(k.ma)} · Bộ "${esc(k.bo)}" · ${k.soDe} đề × ${k.soCau} câu · ${fd(k.tongDiem)} điểm · ${k.phut} phút · Lớp: ${esc(k.lop || 'mọi lớp')} · ${k.soBai} bài${k.dangLam ? ` (${k.dangLam} em đang làm)` : ''}</div></div>
-      <div class="hang"><button class="nut nho ${k.mo ? 'do' : 'chinh'}" data-act="mo">${k.mo ? 'Đóng kỳ thi' : 'Mở cho học sinh'}</button><button class="nut nho" data-act="diem">${k.hienDiem ? 'Ẩn điểm với HS' : 'Cho HS xem điểm'}</button>
+      <div class="mo">${esc(k.mon || 'Chưa đặt môn')} · ${k.khoi ? 'Khối ' + esc(k.khoi) : 'Chưa đặt khối'} · Mã ${esc(k.ma)} · Bộ "${esc(k.bo)}" · ${k.soDe} đề × ${k.soCau} câu · ${fd(k.tongDiem)} điểm · ${k.phut} phút · Lớp: ${esc(k.lop || 'mọi lớp')} · ${k.soBai} bài${k.dangLam ? ` (${k.dangLam} em đang làm)` : ''}</div></div>
+      <div class="hang"><button class="nut nho ${k.mo ? 'do' : 'chinh'}" data-act="mo">${k.mo ? 'Đóng kỳ thi' : 'Mở cho học sinh'}</button><button class="nut nho" data-act="diem">${k.hienDiem ? 'Ẩn điểm với HS' : 'Cho HS xem điểm'}</button><button class="nut nho" data-act="dungsai">${k.xemDungSai ? 'Ẩn đúng/sai' : 'Cho xem đúng/sai'}</button><button class="nut nho" data-act="dapan">${k.xemDapAn ? 'Ẩn đáp án' : 'Cho xem đáp án'}</button>
       <button class="nut nho" data-act="sua">Sửa lớp, giờ</button><button class="nut nho" data-act="de">Xem đề, đáp án</button><button class="nut nho" data-act="kq">Kết quả</button></div></div></section>`).join('');
     $noi().querySelectorAll('[data-act]').forEach(b => b.onclick = async () => {
       const ma = b.closest('[data-ma]').dataset.ma, k = KT.find(x => x.ma === ma);
       try {
         if (b.dataset.act === 'mo') { b.disabled = true; await api('gv_suaKyThi', { ma, mo: !k.mo }); tabKyThi(); }
         if (b.dataset.act === 'diem') { b.disabled = true; await api('gv_suaKyThi', { ma, hienDiem: !k.hienDiem }); tabKyThi(); }
+        if (b.dataset.act === 'dungsai') { b.disabled = true; await api('gv_suaKyThi', { ma, xemDungSai: !k.xemDungSai }); tabKyThi(); }
+        if (b.dataset.act === 'dapan') { b.disabled = true; await api('gv_suaKyThi', { ma, xemDapAn: !k.xemDapAn }); tabKyThi(); }
         if (b.dataset.act === 'sua') suaKT(k);
         if (b.dataset.act === 'de') xemDe(ma, '');
         if (b.dataset.act === 'kq') { tab = 'kq'; khung(); setTimeout(() => { const s = document.getElementById('chon-kt'); if (s) { s.value = ma; s.onchange(); } }, 200); }
@@ -271,14 +278,14 @@ Hướng dẫn chấm: …</pre>
   }
   function alertLoi(e) { $hop.innerHTML = `<div class="bao loi">${esc(e.message)}</div><div class="hang" style="justify-content:flex-end"><button class="nut" onclick="this.closest('dialog').close()">Đóng</button></div>`; $hop.showModal(); }
   function suaKT(k) {
-    $hop.innerHTML = `<form method="dialog" id="fs"><h2>Sửa kỳ thi</h2><label class="truong">Lớp được thi<input type="text" name="lop" value="${esc(k.lop)}" placeholder="để trống = mọi lớp"></label>
+    $hop.innerHTML = `<form method="dialog" id="fs"><h2>Sửa kỳ thi</h2><label class="truong">Môn thi<input type="text" name="mon" value="${esc(k.mon)}" maxlength="60"></label><label class="truong">Khối thi<input type="text" name="khoi" value="${esc(k.khoi)}" maxlength="20"></label><label class="truong">Lớp được thi<input type="text" name="lop" value="${esc(k.lop)}" placeholder="để trống = mọi lớp"></label>
       <label class="truong">Thời gian (phút)<input type="number" name="phut" value="${k.phut}" min="1"></label><label class="truong">Số lần mỗi em được làm<input type="number" name="soLan" value="${k.soLan}" min="1"></label>
       <div class="hang" style="justify-content:flex-end"><button class="nut" value="huy" formnovalidate>Huỷ</button><button class="nut chinh" value="ok">Lưu</button></div></form>`;
     $hop.showModal();
     $hop.onclose = async () => {
       $hop.onclose = null; if ($hop.returnValue !== 'ok') return;
       const f = new FormData(document.getElementById('fs'));
-      try { await api('gv_suaKyThi', { ma: k.ma, lop: f.get('lop'), phut: +f.get('phut'), soLan: +f.get('soLan') }); tabKyThi(); } catch (e) { alertLoi(e); }
+      try { await api('gv_suaKyThi', { ma: k.ma, mon: f.get('mon'), khoi: f.get('khoi'), lop: f.get('lop'), phut: +f.get('phut'), soLan: +f.get('soLan') }); tabKyThi(); } catch (e) { alertLoi(e); }
     };
   }
   async function xemDe(ma, maDe) {

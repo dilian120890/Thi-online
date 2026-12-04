@@ -18,8 +18,8 @@ var CAU_HINH = {
 };
 
 var COT = {
-  NganHang: ['Mã câu', 'Bộ ngân hàng', 'Dạng', 'Chủ đề', 'Mức', 'Nội dung', 'A', 'B', 'C', 'D', 'Đáp án', 'Điểm', 'Hướng dẫn chấm'],
-  KyThi: ['Mã kỳ thi', 'Tên kỳ thi', 'Bộ ngân hàng', 'Lớp được thi', 'Thời gian (phút)', 'Số lần làm', 'Mở', 'Hiện điểm', 'Số đề', 'Cấu trúc', 'Tạo lúc'],
+  NganHang: ['Mã câu', 'Bộ ngân hàng', 'Dạng', 'Chủ đề', 'Mức', 'Nội dung', 'A', 'B', 'C', 'D', 'Đáp án', 'Điểm', 'Hướng dẫn chấm', 'Từ khóa'],
+  KyThi: ['Mã kỳ thi', 'Tên kỳ thi', 'Bộ ngân hàng', 'Lớp được thi', 'Thời gian (phút)', 'Số lần làm', 'Mở', 'Hiện điểm', 'Số đề', 'Cấu trúc', 'Tạo lúc', 'Môn', 'Khối', 'Xem đúng/sai', 'Xem đáp án', 'Chấm Đ/S'],
   De: ['Mã kỳ thi', 'Mã đề', 'Câu hỏi', 'Giao cho (Mã HS)'],
   HocSinh: ['Mã HS', 'Họ và tên', 'Lớp', 'Email', 'Giới tính', 'Ghi chú'],
   KetQua: ['Mã bài', 'Mã kỳ thi', 'Mã đề', 'Email', 'Họ và tên', 'Lớp', 'Bắt đầu', 'Nộp lúc', 'Số phút làm',
@@ -34,6 +34,10 @@ var SHEET_ID = '';
 function ss_() { return SHEET_ID ? SpreadsheetApp.openById(SHEET_ID) : SpreadsheetApp.getActiveSpreadsheet(); }
 function sh_(name) {
   var s = ss_().getSheetByName(name);
+  if (s && s.getLastColumn() < COT[name].length) { // sheet cũ: chỉ thêm các cột tiêu đề còn thiếu, không đụng dữ liệu
+    var cu = s.getLastColumn();
+    s.getRange(1, cu + 1, 1, COT[name].length - cu).setValues([COT[name].slice(cu)]).setFontWeight('bold').setBackground('#DCEBFF');
+  }
   if (!s) {
     s = ss_().insertSheet(name);
     s.appendRow(COT[name]);
@@ -164,10 +168,18 @@ function nguoiThi_(u, d) {
 function kyThi_(ma) {
   var r = rows_('KyThi').filter(function (x) { return String(x[0]) === String(ma); })[0];
   if (!r) throw new Error('Không tìm thấy kỳ thi');
-  return { ma: String(r[0]), ten: r[1], bo: r[2], lop: r[3], phut: num_(r[4], 45), soLan: num_(r[5], 1), mo: bool_(r[6]), hienDiem: bool_(r[7]), soDe: r[8], cauTruc: r[9] };
+  return { ma: String(r[0]), ten: r[1], bo: r[2], lop: r[3], phut: num_(r[4], 45), soLan: num_(r[5], 1), mo: bool_(r[6]), hienDiem: bool_(r[7]), soDe: r[8], cauTruc: r[9],
+    mon: String(r[11] || '').trim(), khoi: String(r[12] || '').trim(), xemDungSai: bool_(r[13]), xemDapAn: bool_(r[14]), chamDS: String(r[15] || '').trim() };
 }
 
-/* Danh sách kỳ thi đang mở cho lớp của em */
+/* Khối của kỳ thi: cột Khối; nếu trống thì lấy từ "Lớp được thi" (ví dụ "6A1, 6A2" → 6) */
+function khoiKT_(r) {
+  var k = String(r[12] || '').trim();
+  if (k) return k.replace(/^(khối|lớp)\s*/i, '');
+  var m = String(r[3] || '').match(/\d+/);
+  return m ? m[0] : '';
+}
+/* Danh sách kỳ thi đang mở cho em (mỗi kỳ thi có Môn và Khối; em tự chọn môn, khối rồi thi) */
 API.dsKyThi = function (d) {
   var u = session_(d.tok), n = nguoiThi_(u, d), lop = n.lop, id = maHS_(u, n.ten, lop);
   var bai = rows_('KetQua');
@@ -175,7 +187,8 @@ API.dsKyThi = function (d) {
     var cuaEm = bai.filter(function (b) { return String(b[1]) === String(r[0]) && String(b[3]) === id; });
     var dangLam = cuaEm.filter(function (b) { return b[14] === 'Đang làm'; })[0];
     var ct = {}; try { ct = JSON.parse(r[9]); } catch (err) {}
-    return { ma: String(r[0]), ten: r[1], phut: num_(r[4], 45), soLan: num_(r[5], 1), daLam: cuaEm.length, dangLam: !!dangLam, soCau: ct.soCau || '', diemToiDa: ct.tongDiem || '' };
+    return { ma: String(r[0]), ten: r[1], mon: String(r[11] || '').trim(), khoi: khoiKT_(r), phut: num_(r[4], 45), soLan: num_(r[5], 1), daLam: cuaEm.length, dangLam: !!dangLam, soCau: ct.soCau || '', diemToiDa: ct.tongDiem || '',
+      xem: cuaEm.filter(function (b) { return b[14] !== 'Đang làm'; }).map(function (b) { return String(b[0]); }).slice(-1)[0] || '' };
   });
   return { ok: true, ds: ds };
 };
@@ -189,13 +202,16 @@ function deDayDu_(maKT, maDe) {
   var ds = JSON.parse(r[2]);
   var bank = {};
   rows_('NganHang').forEach(function (x) { bank[String(x[0])] = x; });
-  var cau = [], khoa = [], tt27 = false;
+  var cau = [], khoa = [], tt27 = false, tuyen = kyThi_(maKT).chamDS === 'tuyen-tinh';
   ds.forEach(function (it, i) {
     var x = bank[it.id];
     if (!x) throw new Error('Câu ' + it.id + ' không còn trong ngân hàng');
     var dang = String(x[2]).toUpperCase(), opts = [x[6], x[7], x[8], x[9]].map(String);
     var q = { so: i + 1, dang: dang, nd: String(x[5]), diem: it.diem };
     var k = { id: it.id, dang: dang, diem: it.diem };
+    if (tuyen) k.tuyen = 1; // đúng/sai chấm tuyến tính: mỗi ý đúng = điểm câu / số ý
+    var tk = String(x[13] || '').split('\n').map(function (v) { return v.trim(); }).filter(String);
+    if ((dang === 'TLN' || dang === 'TL') && tk.length) { k.tk = tk; k.nd = String(x[5]); } // từ khóa chấm tự động; không bao giờ gửi cho học sinh
     if (/^\s*TT27/i.test(String(x[12] || ''))) { k.tt27 = 1; tt27 = true; } // câu tiểu học chấm theo TT27
     if (dang === 'TN') {
       var n = opts.filter(function (s) { return s !== ''; }).length;
@@ -210,7 +226,7 @@ function deDayDu_(maKT, maDe) {
       q.y = py.map(function (j) { return y[j]; });
       k.a = py.map(function (j) { return da[j]; });
     } else if (dang === 'TLN') {
-      k.a = String(x[10]);
+      k.a = String(x[10]); k.hd = String(x[12] || '');
     } else {
       k.hd = String(x[12] || x[10] || '');
     }
@@ -278,21 +294,118 @@ function khopTLN_(tl, dapAn) {
 }
 var DS_THANG = [0, 0.1, 0.25, 0.5, 1]; // đúng 1–2–3–4 ý (CV 7991)
 
+/* ---- Chấm tự động bằng từ khóa (câu trả lời ngắn và tự luận) ----
+   Mỗi dòng ở cột "Từ khóa" là một tiêu chí; điểm câu chia đều cho các tiêu chí.
+   Trong một tiêu chí: ";" ngăn các nhóm (phải có đủ mọi nhóm); "|" ngăn các cách viết (khớp một là đủ);
+   "2:a|b|c" nghĩa là cần ít nhất 2 ý khác nhau trong nhóm. So khớp nguyên từ, không phân biệt hoa thường và dấu. */
+function chuanChu_(s) {
+  return ' ' + String(s || '').toLowerCase().replace(/đ/g, 'd').normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .replace(/(\d+)\s*mm/g, '$1').replace(/(\d)\s*[x×*]\s*(?=\d)/g, '$1 x ')
+    .replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim() + ' ';
+}
+function khopQuyTac_(quyTac, traLoi) {
+  var t = chuanChu_(traLoi);
+  var khop = function (a) { var x = chuanChu_(a).trim(); return !!x && new RegExp('(^| )' + x + '( |$)').test(t); };
+  return String(quyTac).split(';').every(function (nhom) {
+    var m = nhom.match(/^\s*(\d+)\s*:([\s\S]*)$/);
+    var ds = (m ? m[2] : nhom).split('|');
+    return ds.filter(khop).length >= (m ? +m[1] : 1);
+  });
+}
+/* Bỏ các đoạn từ 7 từ trở lên chép nguyên từ đề, để chép lại đề không được điểm */
+function boChepDe_(de, tl) {
+  var A = chuanChu_(de).trim().split(' '), B = chuanChu_(tl).trim().split(' ');
+  if (B.length < 7 || A.length < 7) return tl;
+  var bo = [], truoc = [], i, j, k;
+  for (j = 0; j < B.length; j++) bo.push(false);
+  for (j = 0; j <= B.length; j++) truoc.push(0);
+  for (i = 1; i <= A.length; i++) {
+    var nay = [0];
+    for (j = 1; j <= B.length; j++) {
+      nay[j] = A[i - 1] === B[j - 1] ? truoc[j - 1] + 1 : 0;
+      if (nay[j] >= 7) for (k = j - 6; k <= j; k++) bo[k - 1] = true;
+    }
+    truoc = nay;
+  }
+  return B.filter(function (_, q) { return !bo[q]; }).join(' ');
+}
+/* Trả về {tc:[true/false...], diem} hoặc null nếu câu chưa có từ khóa (giáo viên tự chấm) */
+function chamTuKhoa_(k, a) {
+  if (!k.tk || !k.tk.length) return null;
+  var tl = boChepDe_(k.nd || '', typeof a === 'string' ? a : '');
+  var tc = k.tk.map(function (r) { return khopQuyTac_(r, tl); });
+  var dung = tc.filter(Boolean).length;
+  return { tc: tc, diem: round2_(k.diem * dung / tc.length) };
+}
+
 function cham_(khoa, tl) {
-  var diem = { TN: 0, DS: 0, TLN: 0 }, tuLuan = [], chiTiet = [];
+  var diem = { TN: 0, DS: 0, TLN: 0, TL: 0 }, tuLuan = [], chiTiet = [], tayTL = false, goiY = 0;
   khoa.forEach(function (k, i) {
     var a = tl[i], d = 0;
     if (k.dang === 'TN') { d = (a === k.a) ? k.diem : 0; diem.TN += d; chiTiet.push(a == null ? '-' : 'ABCD'.charAt(a)); }
     else if (k.dang === 'DS') {
       var n = 0; k.a.forEach(function (v, j) { if (a && a[j] === v) n++; });
-      // TT27 (tiểu học): mỗi ý đúng = điểm câu / số ý. THCS: bậc thang CV 7991.
-      d = (k.a.length === 4 && !k.tt27) ? DS_THANG[n] * k.diem : k.diem * n / k.a.length; diem.DS += d;
+      // Tuyến tính (tiểu học TT27, hoặc kỳ thi chọn "tuyến tính"): mỗi ý đúng = điểm câu / số ý. Còn lại: bậc thang CV 7991.
+      d = (k.a.length === 4 && !k.tt27 && !k.tuyen) ? DS_THANG[n] * k.diem : k.diem * n / k.a.length; diem.DS += d;
       chiTiet.push((a || []).map(function (v) { return v === true ? 'Đ' : v === false ? 'S' : '-'; }).join(''));
     }
-    else if (k.dang === 'TLN') { d = khopTLN_(a, k.a) ? k.diem : 0; diem.TLN += d; chiTiet.push(str_(a, 100)); }
-    else { tuLuan.push('Câu ' + (i + 1) + ' (' + k.diem + 'đ): ' + str_(a, 5000)); chiTiet.push('TL'); }
+    else if (k.dang === 'TLN') {
+      var mk = chamTuKhoa_(k, a);
+      d = mk ? mk.diem : (khopTLN_(a, k.a) ? k.diem : 0); diem.TLN += d; chiTiet.push(str_(a, 100));
+    }
+    else {
+      var me = chamTuKhoa_(k, a);
+      if (me) { diem.TL += me.diem; goiY += me.diem; chiTiet.push('TL:' + me.diem); }
+      else { tayTL = true; chiTiet.push('TL'); }
+      tuLuan.push('Câu ' + (i + 1) + ' (' + k.diem + 'đ)' + (me ? ' [máy chấm: ' + me.diem + 'đ]' : '') + ': ' + str_(a, 5000));
+    }
   });
-  return { TN: round2_(diem.TN), DS: round2_(diem.DS), TLN: round2_(diem.TLN), tuLuan: tuLuan.join('\n\n'), chiTiet: chiTiet, coTL: khoa.some(function (k) { return k.dang === 'TL'; }) };
+  // Có ít nhất một câu tự luận chưa có từ khóa thì giáo viên chấm cả phần tự luận (điểm máy gợi ý ghi cạnh từng câu)
+  return { TN: round2_(diem.TN), DS: round2_(diem.DS), TLN: round2_(diem.TLN), TL: tayTL ? '' : round2_(diem.TL), goiY: round2_(goiY),
+    tuLuan: tuLuan.join('\n\n'), chiTiet: chiTiet, coTL: tayTL };
+}
+
+/* Kết quả từng câu cho học sinh xem sau khi nộp. Đáp án (d, r) chỉ gửi khi kỳ thi bật "Xem đáp án"; từ khóa không bao giờ được gửi. */
+function ketQuaTungCau_(de, tl, xemDapAn) {
+  return de.cau.map(function (q, i) {
+    var k = de.khoa[i], a = tl[i], o = { dang: q.dang, nd: q.nd, diem: q.diem };
+    if (q.dang === 'TN') {
+      o.o = q.o; o.chon = a == null ? -1 : a; o.ket = a === k.a ? 'dung' : 'sai';
+      if (xemDapAn) o.d = k.a;
+    } else if (q.dang === 'DS') {
+      o.y = q.y; o.chon = Array.isArray(a) ? a.map(function (v) { return v === true ? 1 : v === false ? 0 : -1; }) : q.y.map(function () { return -1; });
+      o.yDung = k.a.map(function (v, j) { return o.chon[j] === (v ? 1 : 0); });
+      var n = o.yDung.filter(Boolean).length;
+      o.ket = n === k.a.length ? 'dung' : n > 0 ? 'mot' : 'sai';
+      if (xemDapAn) o.d = k.a.map(function (v) { return v ? 1 : 0; });
+    } else {
+      o.tl = typeof a === 'string' ? a : '';
+      var m = chamTuKhoa_(k, a);
+      if (q.dang === 'TLN' && !m) { o.ket = khopTLN_(a, k.a) ? 'dung' : 'sai'; }
+      else if (!m) { o.ket = 'cho'; }
+      else {
+        o.ket = m.diem >= k.diem ? 'dung' : m.diem > 0 ? 'mot' : 'sai';
+        if (m.tc.length > 1) o.tc = m.tc;
+      }
+      if (xemDapAn) {
+        var hd = String(k.hd || '').replace(/^\s*TT27\s*[:\-]?\s*/i, '');
+        o.r = q.dang === 'TLN' ? String(k.a).split('|').join(' hoặc ') + (hd ? '\n' + hd : '') : hd;
+      }
+    }
+    return o;
+  });
+}
+
+/* Kết quả gửi cho học sinh: điểm (nếu kỳ thi cho xem) và từng câu đúng/sai (nếu kỳ thi bật "Xem đúng/sai") */
+function goiKetQua_(kt, de, tl, kq) {
+  var o = { ok: true, hienDiem: kt.hienDiem, ketQua: kt.hienDiem ? kq : null };
+  if (kt.hienDiem && kt.xemDungSai) { o.chiTiet = ketQuaTungCau_(de, tl, kt.xemDapAn); o.xemDapAn = kt.xemDapAn; }
+  return o;
+}
+function tongHienThi_(de, c) {
+  var tong = round2_(c.TN + c.DS + c.TLN + (c.TL === '' ? 0 : c.TL));
+  if (de.tt27 && !c.coTL) tong = Math.round(tong);
+  return tong;
 }
 
 /* Nộp bài */
@@ -305,7 +418,7 @@ API.nopBai = function (d) {
     var row = f.getRow(), r = s.getRange(row, 1, 1, COT.KetQua.length).getValues()[0];
     var kt = kyThi_(r[1]);
     if (u.email && String(r[3]) !== u.email) throw new Error('Bài làm này không phải của tài khoản đang đăng nhập.');
-    if (r[14] !== 'Đang làm') return { ok: true, daNop: true, hienDiem: kt.hienDiem, ketQua: kt.hienDiem ? { TN: r[9], DS: r[10], TLN: r[11], tong: r[13] } : null };
+    if (r[14] !== 'Đang làm') return xemBaiDaNop_(r, kt);
     var de = deDayDu_(r[1], r[2]);
     var tl = Array.isArray(d.traLoi) ? d.traLoi : [];
     var c = cham_(de.khoa, tl);
@@ -313,13 +426,35 @@ API.nopBai = function (d) {
     var phutLam = round2_((now - bd) / 60000);
     var tre = now > bd + (kt.phut + CAU_HINH.PHUT_DU) * 60000;
     var trangThai = tre ? 'Nộp muộn' : (c.coTL ? 'Chờ chấm tự luận' : 'Đã chấm');
-    s.getRange(row, 8, 1, 11).setValues([[new Date(now), phutLam, c.TN, c.DS, c.TLN, c.coTL ? '' : 0, '', trangThai, Number(d.roiTrang) || 0, c.tuLuan, JSON.stringify({ tl: tl, ct: c.chiTiet })]]);
+    s.getRange(row, 8, 1, 11).setValues([[new Date(now), phutLam, c.TN, c.DS, c.TLN, c.TL, '', trangThai, Number(d.roiTrang) || 0, c.tuLuan, JSON.stringify({ tl: tl, ct: c.chiTiet })]]);
     // Đề tiểu học (có câu ghi TT27): tổng làm tròn thành số nguyên, 0,5 làm tròn lên
     s.getRange(row, 14).setFormula(de.tt27 ? '=ROUND(SUM(J' + row + ':M' + row + '))' : '=SUM(J' + row + ':M' + row + ')');
-    var tong = round2_(c.TN + c.DS + c.TLN);
-    if (de.tt27 && !c.coTL) tong = Math.round(tong);
-    return { ok: true, hienDiem: kt.hienDiem, ketQua: kt.hienDiem ? { TN: c.TN, DS: c.DS, TLN: c.TLN, tong: tong, coTL: c.coTL } : null, tre: tre };
+    var o = goiKetQua_(kt, de, tl, { TN: c.TN, DS: c.DS, TLN: c.TLN, TL: c.TL === '' ? 0 : c.TL, tong: tongHienThi_(de, c), coTL: c.coTL });
+    o.tre = tre;
+    return o;
   });
+};
+
+/* Bài đã nộp: xem lại kết quả */
+function xemBaiDaNop_(r, kt) {
+  var de = deDayDu_(r[1], r[2]), tl = [];
+  try { tl = JSON.parse(r[17]).tl || []; } catch (err) {}
+  var p = { TN: num_(r[9], 0), DS: num_(r[10], 0), TLN: num_(r[11], 0), TL: num_(r[12], 0), coTL: r[14] === 'Chờ chấm tự luận' };
+  p.tong = tongHienThi_(de, p); // cộng từ các phần đã chấm (cô sửa điểm tự luận ở Sheet thì kết quả tự cập nhật)
+  return goiKetQua_(kt, de, tl, p);
+}
+API.xemBai = function (d) {
+  var u = session_(d.tok);
+  var s = sh_('KetQua');
+  var f = s.getRange('A:A').createTextFinder(String(d.maBai)).matchEntireCell(true).findNext();
+  if (!f) throw new Error('Không tìm thấy bài làm');
+  var r = s.getRange(f.getRow(), 1, 1, COT.KetQua.length).getValues()[0];
+  if (u.email && String(r[3]) !== u.email) throw new Error('Bài làm này không phải của tài khoản đang đăng nhập.');
+  if (maHS_(u, r[4], r[5]) !== String(r[3]) && !u.email) throw new Error('Bài làm này không phải của em.');
+  if (r[14] === 'Đang làm') throw new Error('Bài này chưa nộp.');
+  var o = xemBaiDaNop_(r, kyThi_(r[1]));
+  o.ten = kyThi_(r[1]).ten;
+  return o;
 };
 
 /* ================= GIÁO VIÊN ================= */
@@ -359,7 +494,7 @@ API.gv_luuNganHang = function (d) {
     var out = cau.map(function (c) {
       var dg = String(c.dang).toUpperCase();
       return [tienTo + '-' + uid_(6), bo, dg, str_(c.chuDe, 60), str_(c.muc, 5), str_(c.nd, 5000), str_(c.A, 1000), str_(c.B, 1000), str_(c.C, 1000), str_(c.D, 1000),
-        str_(c.dapAn, 1000), num_(c.diem, DIEM_MAC_DINH[dg]), str_(c.hd, 5000)];
+        str_(c.dapAn, 1000), num_(c.diem, DIEM_MAC_DINH[dg]), str_(c.hd, 5000), str_(c.tuKhoa, 3000)];
     });
     s.getRange(s.getLastRow() + 1, 1, out.length, out[0].length).setValues(out);
     return { ok: true, soCau: out.length };
@@ -417,7 +552,7 @@ API.gv_taoKyThi = function (d) {
   withLock_(function () {
     var sd = sh_('De');
     sd.getRange(sd.getLastRow() + 1, 1, cacDe.length, 4).setValues(cacDe);
-    sh_('KyThi').appendRow([ma, str_(d.ten, 120) || 'Kỳ thi', bo, str_(d.lop, 200), num_(d.phut, 45), num_(d.soLan, 1), !!d.mo, !!d.hienDiem, soDe, JSON.stringify(ctruc), new Date()]);
+    sh_('KyThi').appendRow([ma, str_(d.ten, 120) || 'Kỳ thi', bo, str_(d.lop, 200), num_(d.phut, 45), num_(d.soLan, 1), !!d.mo, !!d.hienDiem, soDe, JSON.stringify(ctruc), new Date()].concat(thuocTinhKT_(d)));
   });
   return { ok: true, ma: ma, soDe: soDe, soCau: soCau, tongDiem: tongDiem, moiEmMotDe: !!d.moiEmMotDe };
 };
@@ -456,11 +591,15 @@ API.gv_nhapDe = function (d) {
   withLock_(function () {
     var sd = sh_('De');
     sd.getRange(sd.getLastRow() + 1, 1, rows.length, 4).setValues(rows);
-    sh_('KyThi').appendRow([ma, str_(d.ten, 120) || 'Kỳ thi', bo, str_(d.lop, 200), num_(d.phut, 45), num_(d.soLan, 1), !!d.mo, !!d.hienDiem, rows.length, JSON.stringify(ctruc), new Date()]);
+    sh_('KyThi').appendRow([ma, str_(d.ten, 120) || 'Kỳ thi', bo, str_(d.lop, 200), num_(d.phut, 45), num_(d.soLan, 1), !!d.mo, !!d.hienDiem, rows.length, JSON.stringify(ctruc), new Date()].concat(thuocTinhKT_(d)));
   });
   return { ok: true, ma: ma, soDe: rows.length, soCau: mau.length, tongDiem: tongDiem, soHS: giao.length };
 };
 
+/* Các cột mới của KyThi: Môn, Khối, Xem đúng/sai, Xem đáp án, Chấm Đ/S */
+function thuocTinhKT_(d) {
+  return [str_(d.mon, 60), str_(d.khoi, 20).replace(/^(khối|lớp)\s*/i, ''), d.xemDungSai == null ? true : !!d.xemDungSai, !!d.xemDapAn, d.chamDS === 'tuyen-tinh' ? 'tuyen-tinh' : ''];
+}
 function khopPhan_(q, p) {
   return q.dang === p.dang && (!p.muc || String(q.muc) === String(p.muc)) && (!p.chuDe || q.chuDe === p.chuDe);
 }
@@ -472,6 +611,7 @@ API.gv_dsKyThi = function () {
     var ct = {}; try { ct = JSON.parse(r[9]); } catch (err) {}
     var b = bai.filter(function (x) { return String(x[1]) === String(r[0]); });
     return { ma: String(r[0]), ten: r[1], bo: r[2], lop: r[3], phut: r[4], soLan: r[5], mo: bool_(r[6]), hienDiem: bool_(r[7]), soDe: r[8], soCau: ct.soCau, tongDiem: ct.tongDiem,
+      mon: String(r[11] || ''), khoi: khoiKT_(r), xemDungSai: bool_(r[13]), xemDapAn: bool_(r[14]), chamDS: String(r[15] || ''),
       soBai: b.length, dangLam: b.filter(function (x) { return x[14] === 'Đang làm'; }).length };
   }) };
 };
@@ -487,6 +627,11 @@ API.gv_suaKyThi = function (d) {
       if (d.lop != null) s.getRange(row, 4).setValue(str_(d.lop, 200));
       if (d.phut != null) s.getRange(row, 5).setValue(num_(d.phut, 45));
       if (d.soLan != null) s.getRange(row, 6).setValue(num_(d.soLan, 1));
+      if (d.mon != null) s.getRange(row, 12).setValue(str_(d.mon, 60));
+      if (d.khoi != null) s.getRange(row, 13).setValue(str_(d.khoi, 20).replace(/^(khối|lớp)\s*/i, ''));
+      if (d.xemDungSai != null) s.getRange(row, 14).setValue(!!d.xemDungSai);
+      if (d.xemDapAn != null) s.getRange(row, 15).setValue(!!d.xemDapAn);
+      if (d.chamDS != null) s.getRange(row, 16).setValue(d.chamDS === 'tuyen-tinh' ? 'tuyen-tinh' : '');
       return { ok: true };
     }
     throw new Error('Không tìm thấy kỳ thi');

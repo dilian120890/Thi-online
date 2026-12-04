@@ -18,7 +18,7 @@ const NhapDe = (() => {
   const TEN_COT = {
     dang: ['dang', 'loai', 'loaicau', 'dangcau'], chuDe: ['chude', 'bai', 'chuong', 'noidungkienthuc'], muc: ['muc', 'mucdo', 'level'],
     nd: ['noidung', 'cauhoi', 'cau', 'cauhoicaudan', 'caudan', 'de'], A: ['a', 'phuongana', 'ya'], B: ['b', 'phuonganb', 'yb'], C: ['c', 'phuonganc', 'yc'], D: ['d', 'phuongand', 'yd'],
-    dapAn: ['dapan', 'dapandung', 'ketqua'], diem: ['diem', 'sodiem'], hd: ['huongdancham', 'huongdan', 'goiy', 'hdc']
+    dapAn: ['dapan', 'dapandung', 'ketqua'], diem: ['diem', 'sodiem'], hd: ['huongdancham', 'huongdan', 'goiy', 'hdc', 'rubric'], tuKhoa: ['tukhoa', 'tukhoacham', 'tukhoachamtudong', 'quytaccham']
   };
   function tuBang(rows) {
     rows = rows.filter(r => r && r.some(c => bo(c)));
@@ -34,7 +34,7 @@ const NhapDe = (() => {
       const g = f => map[f] == null ? '' : bo(r[map[f]]);
       let dang = dangTuChu(g('dang'));
       if (!dang) dang = g('A') && g('B') ? (/^[ĐDS\s,;]+$/i.test(g('dapAn')) && g('dapAn').replace(/[^ĐDS]/gi, '').length >= 2 ? 'DS' : 'TN') : (g('dapAn').length < 60 && g('dapAn') ? 'TLN' : 'TL');
-      return { dang, chuDe: g('chuDe'), muc: g('muc').replace(/[^0-9]/g, ''), nd: g('nd'), A: g('A'), B: g('B'), C: g('C'), D: g('D'), dapAn: g('dapAn'), diem: g('diem'), hd: g('hd') };
+      return { dang, chuDe: g('chuDe'), muc: g('muc').replace(/[^0-9]/g, ''), nd: g('nd'), A: g('A'), B: g('B'), C: g('C'), D: g('D'), dapAn: g('dapAn'), diem: g('diem'), hd: g('hd'), tuKhoa: g('tuKhoa') };
     }).filter(c => c.nd);
   }
 
@@ -108,7 +108,7 @@ const NhapDe = (() => {
       if (c.dang === 'DS') { ['A', 'B', 'C', 'D'].forEach((k, j) => c[k] = (c.ya[j] || [''])[0]); const ys = c.ya.filter(Boolean); if (ys.every(y => y[1] != null)) c.dapAn = ys.map(y => y[1] ? 'Đ' : 'S').join(','); }
       if (c.dang === 'TL' && !c.hd && c.dapAn) { c.hd = c.dapAn; c.dapAn = ''; }
       c.nd = c.nd.trim(); c.hd = c.hd.trim(); c.dapAn = String(c.dapAn).trim();
-      const r = { dang: c.dang, chuDe: c.chuDe || '', muc: c.muc || '', nd: c.nd, A: c.A, B: c.B, C: c.C, D: c.D, dapAn: c.dapAn, diem: c.diem || '', hd: c.hd };
+      const r = { dang: c.dang, chuDe: c.chuDe || '', muc: c.muc || '', nd: c.nd, A: c.A, B: c.B, C: c.C, D: c.D, dapAn: c.dapAn, diem: c.diem || '', hd: c.hd, tuKhoa: c.tuKhoa || '' };
       if (r.nd) out.push(r);
       c = null; cho = null;
     };

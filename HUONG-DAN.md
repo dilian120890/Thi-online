@@ -1,3 +1,33 @@
+# Cập nhật: một app thi duy nhất (chọn môn, khối)
+
+Từ bản này chỉ còn **một app thi** cho mọi khối. Học sinh đăng nhập Google rồi chọn **môn → khối → bài thi**. Khối 1–5 tự dùng giao diện tiểu học (mỗi màn hình một câu, hình to, điểm làm tròn theo TT27); khối 6 trở lên dùng giao diện THCS. Địa chỉ cũ `tieu-hoc/` tự chuyển về trang chính.
+
+**Thêm môn mới:** khi tạo kỳ thi ở mục *3. Tách đề, tạo kỳ thi*, cô ghi **Môn thi** (ví dụ Công nghệ, Tin học) và **Khối thi**. Môn nào có kỳ thi đang mở thì hiện ở màn chọn môn của học sinh; không cần sửa mã.
+
+**Kỳ thi cũ** (chưa có môn, khối) vẫn chạy: app lấy khối từ cột *Lớp được thi*, môn hiện là "Chung". Cô có thể điền môn, khối bằng nút *Sửa lớp, giờ* ở mục *4. Kỳ thi*.
+
+## Chấm tự động bằng từ khóa (câu trả lời ngắn, tự luận)
+
+Ngân hàng có thêm cột **Từ khóa**. Mỗi **dòng** là một **tiêu chí**; điểm câu chia đều cho các tiêu chí (câu trả lời ngắn thường một dòng, tự luận ba dòng). Trong một dòng:
+
+- dấu `;` ngăn các nhóm, bài làm phải có đủ mọi nhóm;
+- dấu `|` ngăn các cách viết, khớp một cách là đủ;
+- `2:a|b|c` nghĩa là cần ít nhất 2 ý khác nhau trong nhóm.
+
+App bỏ dấu, không phân biệt hoa thường, khớp nguyên từ, và **bỏ các đoạn từ 7 từ trở lên chép nguyên từ đề**. Câu **chưa có từ khóa**: trả lời ngắn so khớp với *Đáp án*; tự luận để cô chấm (cột *TL (GV chấm)* trong trang KetQua). Từ khóa không bao giờ được gửi cho học sinh.
+
+## Học sinh xem câu đúng, câu sai và đáp án
+
+Mỗi kỳ thi có hai công tắc ở mục *4. Kỳ thi*: **Cho xem đúng/sai** (bật sẵn khi tạo kỳ thi mới) và **Cho xem đáp án**. Sau khi nộp, em thấy từng câu đúng, sai, một phần; khi bật đáp án thì thấy thêm phương án đúng và đáp án gợi ý. Em mở lại được bằng nút *Xem kết quả* ở danh sách bài thi. Cả hai chỉ hoạt động khi kỳ thi đang cho xem điểm.
+
+Khi tạo kỳ thi, ô **Đúng/Sai chấm tuyến tính** cho mỗi ý đúng được điểm câu ÷ 4. Nếu không chọn, app chấm Đúng/Sai theo bậc thang CV 7991 như trước.
+
+## Cập nhật máy chủ
+
+Dán lại toàn bộ `apps-script/Code.gs` (giữ nguyên mật khẩu và Client ID cô đã đặt), rồi **Triển khai → Quản lý các bản triển khai → ✏️ → Phiên bản mới**. Các trang tính cũ giữ nguyên dữ liệu; app tự thêm cột *Từ khóa* (NganHang) và các cột *Môn, Khối, Xem đúng/sai, Xem đáp án, Chấm Đ/S* (KyThi).
+
+---
+
 # App thi online – Hướng dẫn cài đặt và sử dụng
 
 App gồm hai trang:
