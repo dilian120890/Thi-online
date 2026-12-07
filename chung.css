@@ -150,3 +150,24 @@ pre.mau { background: #F7F9FC; border: 1px solid var(--vien); border-radius: 10p
 .hinh-cau { font-size: 1.4em; vertical-align: middle; margin: 0 3px; }
 .cau .nd .anh-cau { display: block; max-width: min(100%, 420px); max-height: 280px; margin: 8px 0; }
 .lua-chon .anh-cau, table.ds .anh-cau { max-width: 160px; max-height: 120px; }
+
+/* ===== Chọn môn, khối và xem lại bài ===== */
+.luoi-chon { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; margin-top: 8px; }
+.chon-the { text-align: left; cursor: pointer; font: inherit; display: flex; flex-direction: column; gap: 4px; padding: 18px; border: 2px solid var(--vien); background: #fff; }
+.chon-the b { font-size: 1.15rem; color: var(--chinh-dam); }
+.chon-the:hover, .chon-the:focus-visible { border-color: var(--chinh); }
+.chon-the.cua-em { border-color: var(--chinh); background: var(--chinh-nhat); }
+.xem-cau { border-left: 6px solid var(--vien); }
+.xem-cau.ket-dung { border-left-color: var(--dung); }
+.xem-cau.ket-sai { border-left-color: var(--sai); }
+.xem-cau.ket-mot, .xem-cau.ket-cho { border-left-color: var(--vang); }
+.xem-nd { white-space: pre-line; margin: 6px 0 10px; }
+.xem-pa > div { padding: 6px 10px; border-radius: 8px; margin-bottom: 4px; }
+.xem-pa > div.chon { background: var(--chinh-nhat); }
+.xem-pa > div.dap-an { outline: 2px solid var(--dung); }
+.xem-pa > div.y-dung { background: var(--dung-nhat); }
+.xem-pa > div.y-sai { background: var(--sai-nhat); }
+.bai-tl { white-space: pre-wrap; padding: 10px 12px; border: 1px solid var(--vien); border-radius: 10px; background: #fff; margin-top: 4px; }
+.bai-tl.dap-an { background: var(--dung-nhat); border-color: var(--dung); }
+.tieu-chi { margin: 8px 0 0; padding-left: 1.2em; }
+.tieu-chi li.y-dung { color: var(--dung); } .tieu-chi li.y-sai { color: var(--sai); }
